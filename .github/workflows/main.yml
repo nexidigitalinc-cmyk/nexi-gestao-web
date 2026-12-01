@@ -1,0 +1,31 @@
+name: Publicar site
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar site
+        run: |
+          Z=$(ls *.zip | head -n 1)
+          unzip -o "$Z" -d site
+          cd site
+          B=https://www.gstatic.com/firebasejs/10.12.2
+          curl -fsSLO $B/firebase-app-compat.js
+          curl -fsSLO $B/firebase-auth-compat.js
+          curl -fsSLO $B/firebase-firestore-compat.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
