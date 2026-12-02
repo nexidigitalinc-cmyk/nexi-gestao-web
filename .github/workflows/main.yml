@@ -1,3 +1,4 @@
+
 name: Publicar site
 on:
   push:
@@ -14,18 +15,19 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Montar site
+      - name: Montar site com os arquivos da raiz
         run: |
-          Z=$(ls *.zip | head -n 1)
-          unzip -o "$Z" -d site
-          cd site
+          set -e
+          mkdir -p site
+          cp index.html config.js logo.png site/
           B=https://www.gstatic.com/firebasejs/10.12.2
-          curl -fsSLO $B/firebase-app-compat.js
-          curl -fsSLO $B/firebase-auth-compat.js
-          curl -fsSLO $B/firebase-firestore-compat.js
+          curl -fsSLo site/firebase-app-compat.js $B/firebase-app-compat.js
+          curl -fsSLo site/firebase-auth-compat.js $B/firebase-auth-compat.js
+          curl -fsSLo site/firebase-firestore-compat.js $B/firebase-firestore-compat.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: d
         uses: actions/deploy-pages@v4
+        
