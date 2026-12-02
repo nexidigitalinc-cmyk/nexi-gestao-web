@@ -1,4 +1,3 @@
-
 name: Publicar site
 on:
   push:
@@ -30,4 +29,3 @@ jobs:
           path: site
       - id: d
         uses: actions/deploy-pages@v4
-        
