@@ -214,7 +214,11 @@ function rAff(){const adm=ME.role==='admin',a=view('aff').sort((x,y)=>(x.d.prazo
 $('#fa').onsubmit=e=>{e.preventDefault();const em=$('#an').value,x=afs().find(y=>y.d.email===em);if(!x)return alert('Cadastre um afiliado na aba Equipe.');
  act('set','aff',uid(),{afEmail:em,afNome:x.d.nome,servico:$('#as').value.trim(),tecnico:$('#at2').value.trim(),prazo:$('#ap').value,comissao:+$('#ac').value,pago:false});$('#as').value='';$('#at2').value='';$('#ac').value=''};
 
-/* Equipe: cadastro de e-mail + senha feito pelo Dan/Matias */
+/* Administradores principais do NEXI Gestão */
+const ADMINS={
+ 'wellinsonwberdancolares@gmail.com':'Administrador 1',
+ 'metamagnata2@gmail.com':'Administrador 2'
+};/* Equipe: cadastro de e-mail + senha feito pelo Dan/Matias */
 function rEq(){if(ME.role!=='admin')return;const box=$('#le2'),a=view('equipe').sort((x,y)=>x.d.nome.localeCompare(y.d.nome));
  if(!a.length)return empty(box,'Nenhum usuário cadastrado');
  box.replaceChildren(...a.map(({id,d})=>{const l=mk('div');l.append(mk('b',null,d.nome),mk('small',null,d.email),mk('br'),mk('span','bd',(d.role==='afiliado'?'Afiliado':'Acesso especial')+' · '+(d.ativo?'ativo':'desativado')));
