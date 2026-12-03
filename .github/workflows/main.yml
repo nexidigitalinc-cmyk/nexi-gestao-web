@@ -1,31 +1,72 @@
+
 name: Publicar site
+
 on:
   push:
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Montar site com os arquivos da raiz
         run: |
           set -e
+
           mkdir -p site
+
           cp index.html config.js logo.png site/
+          cp push.js firebase-messaging-sw.js manifest.json site/
+
           B=https://www.gstatic.com/firebasejs/10.12.2
+
           curl -fsSLo site/firebase-app-compat.js $B/firebase-app-compat.js
           curl -fsSLo site/firebase-auth-compat.js $B/firebase-auth-compat.js
           curl -fsSLo site/firebase-firestore-compat.js $B/firebase-firestore-compat.js
+
+      - name: Preparar integração nativa de notificações
+        run: |
+          set -e
+
+          npm init -y
+
+          npm install --no-save @capacitor/core@7 @capacitor/push-notifications@7 esbuild@0.25
+
+          cat > capacitor-push-entry.js <<'EOF'
+          import { PushNotifications } from '@capacitor/push-notifications';
+          export { PushNotifications };
+          EOF
+
+          npx esbuild capacitor-push-entry.js \
+            --bundle \
+            --format=esm \
+            --platform=browser \
+            --target=es2020 \
+            --outfile=site/capacitor-push.mjs
+
       - uses: actions/configure-pages@v5
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
       - id: d
         uses: actions/deploy-pages@v4
+        
