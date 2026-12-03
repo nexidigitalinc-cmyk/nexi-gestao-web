@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net wss://*.firebaseio.com https://*.firebaseapp.com">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nexi Gestão"><link rel="apple-touch-icon" href="logo.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net wss://*.firebaseio.com https://*.firebaseapp.com">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nexi Gestão"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nexi Digital – Gestão</title>
 <style>
@@ -223,7 +223,18 @@ const COLS=['clientes','tarefas','stock','fin','despesas','aff','equipe'];
 let V={},P={},unsub=[],cf='',L={};COLS.forEach(c=>V[c]=[]);
 const view=c=>V[c].map(x=>({id:x.id,d:{...x.d}}));
 function status(){const p=Object.values(P).some(Boolean);$('#st').textContent=(navigator.onLine?'● ao vivo':'○ offline')+(p?' · pendente':'')}
-function act(op,c,id,data){const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>console.error(e))}
+const MN={clientes:'Clientes',operacao:'Agenda Lab',organizacao:'Organização',stock:'Estoque',fin:'Financeiro',despesas:'Despesas',aff:'Afiliados',equipe:'Equipe'};
+const STN={entrada:'Entrada',andamento:'Andamento',finalizado:'Finalizado'};
+/* Registra cada alteração em "atividade": uma Cloud Function transforma isso em notificação push */
+function logAct(op,c,id,data){try{
+ const ex=(V[c]||[]).find(x=>x.id===id),d={...(ex?ex.d:{}),...(data||{})};
+ const mod=c==='tarefas'?(d.area==='organizacao'?'organizacao':'operacao'):c==='aff'?'aff':c;
+ const nome={clientes:[d.dentist,d.patient].filter(Boolean).join(' · '),tarefas:(d.time?d.time+' ':'')+(d.title||''),stock:d.name,fin:[d.type,d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),despesas:[d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),aff:d.servico,equipe:d.nome}[c]||'';
+ let v=op==='set'?'adicionou':op==='delete'?'excluiu':'atualizou';
+ if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de'}
+ if(op==='set'&&(data.comp||data.img))v+=' (com arquivo)';
+ window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:''),afEmail:d.afEmail||''})}catch(e){}}
+function act(op,c,id,data){logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>console.error(e))}
 function item(...k){const c=mk('div','card it');c.append(...k);return c}
 function info(t,s){const d=mk('div');d.append(mk('b',null,t),mk('small',null,s));return d}
 function xbtn(c,id){const b=mk('button','x','✕');b.title='Excluir';b.onclick=()=>{if(confirm('Excluir?'))act('delete',c,id)};return b}
@@ -293,7 +304,7 @@ function buildAgenda(area,who){
  ir.append(idt,ifl);imp.append(is,hp,ta,ir,ib);ib.style.marginTop='8px';
  ib.onclick=()=>{const it=parseLines(ta.value);if(!it.length)return alert('Cole ou escolha um texto primeiro.');
   const b=fs.batch();it.forEach(x=>b.set(col('tarefas').doc(),{area,title:x.title,desc:'',date:idt.value||td(),time:x.time,done:false,por:ME.nome,porEmail:ME.email,ts:Date.now()}));
-  b.commit().catch(e=>console.error(e));S.date=idt.value||td();ta.value='';ifl.value='';imp.open=false;alert(it.length+' item(ns) importado(s).')};
+  b.commit().then(()=>window.nexiNotify&&nexiNotify({mod:area,titulo:MN[area],texto:ME.nome+' importou '+it.length+' compromisso(s)',afEmail:''})).catch(e=>console.error(e));S.date=idt.value||td();ta.value='';ifl.value='';imp.open=false;alert(it.length+' item(ns) importado(s).')};
  s.append(mk('div','who','Responsável: '+who),det,modes,nav,lab,sumb,l,imp);
  Object.assign(S,{nav,di,lab,sum:sumb,list:l});reset()}
 function agCard(area,id,d){
@@ -445,4 +456,4 @@ $('#fg').onclick=()=>{const m=$('#le').value.trim();if(!m)return alert('Digite s
 $('#so').onclick=$('#dx').onclick=()=>auth.signOut();
 addEventListener('online',status);addEventListener('offline',status);
 show('out');status();
-</script></body></html>
+</script><script src="push.js"></script></body></html>
