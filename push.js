@@ -1,61 +1,235 @@
-/* Notificações push: APK Android (nativo) + Web (Android e iPhone/PWA) */
-(function(){
-  const VAPID_KEY='BF7YMmcT1V1ejLan8LSrGMXBFBy88KGNHKlrJrszbs2IZnoyP5sauU3ljB7JRI8Mhl8i7Oi0AKYslXkQ0eZWfKE'; /* Firebase > Configurações > Cloud Messaging > Certificados push da Web */
-  const WORKER_URL='https://nexi-push.nexidigital-inc.workers.dev'; /* ex.: https://nexi-push.seunome.workers.dev */
-  const native=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-  let started=false;
 
-  function save(u,token,platform){
-    return firebase.firestore().collection('push_tokens').doc(token)
-      .set({email:(u.email||'').toLowerCase(),platform,ts:Date.now()}).catch(e=>console.error('push',e));
+/* Notificações push: APK Android (nativo) + Web (Android e iPhone/PWA) */
+(function () {
+  const VAPID_KEY = 'BF7YMmcT1V1ejLan8LSrGMXBFBy88KGNHKlrJrszbs2IZnoyP5sauU3ljB7JRI8Mhl8i7Oi0AKYslXkQ0eZWfKE';
+  const WORKER_URL = 'https://nexi-push.nexidigital-inc.workers.dev';
+
+  const native = () =>
+    window.Capacitor &&
+    window.Capacitor.isNativePlatform &&
+    window.Capacitor.isNativePlatform();
+
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone =
+    navigator.standalone === true ||
+    matchMedia('(display-mode: standalone)').matches;
+
+  let currentEmail = null;
+  let nativePluginPromise = null;
+
+  function save(u, token, platform) {
+    if (!u || !u.email || !token) return Promise.resolve();
+
+    return firebase.firestore()
+      .collection('push_tokens')
+      .doc(token)
+      .set({
+        email: u.email.toLowerCase(),
+        platform: platform,
+        ts: Date.now()
+      })
+      .catch(e => {
+        console.error('Erro ao registrar token push:', e);
+      });
   }
 
-  /* APK: plugin nativo (o WebView do Android não suporta Web Push) */
-  async function initNative(u){
-    const P=Capacitor.Plugins.PushNotifications; if(!P)return;
-    let p=await P.checkPermissions();
-    if(p.receive==='prompt')p=await P.requestPermissions();
-    if(p.receive!=='granted')return;
-    P.addListener('registration',t=>save(u,t.value,'android'));
-    P.addListener('registrationError',e=>console.error('push',e));
+  /* APK Android: plugin nativo Capacitor */
+  async function getNativePlugin() {
+    if (!nativePluginPromise) {
+      nativePluginPromise = import('./capacitor-push.mjs')
+        .then(mod => mod.PushNotifications)
+        .catch(e => {
+          console.error('Plugin nativo de notificações não encontrado:', e);
+          return null;
+        });
+    }
+
+    return nativePluginPromise;
+  }
+
+  async function initNative(u) {
+    const P = await getNativePlugin();
+    if (!P) return;
+
+    const permission = await P.checkPermissions();
+    let receive = permission.receive;
+
+    if (receive === 'prompt' || receive === 'prompt-with-rationale') {
+      const requested = await P.requestPermissions();
+      receive = requested.receive;
+    }
+
+    if (receive !== 'granted') {
+      console.warn('Permissão de notificações não concedida.');
+      return;
+    }
+
+    await P.addListener('registration', async t => {
+      await save(u, t.value, 'android');
+    });
+
+    await P.addListener('registrationError', e => {
+      console.error('Erro no registro de notificações:', e);
+    });
+
     await P.register();
   }
 
-  /* Web: Service Worker + FCM */
-  function loadLib(){return new Promise((ok,no)=>{if(firebase.messaging)return ok();const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';e.onload=ok;e.onerror=no;document.head.append(e)})}
-  async function webToken(u){
+  /* Web: Firebase Messaging + Service Worker */
+  function loadLib() {
+    return new Promise((resolve, reject) => {
+      if (firebase.messaging) {
+        resolve();
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src =
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';
+
+      script.onload = resolve;
+      script.onerror = () =>
+        reject(new Error('Não foi possível carregar Firebase Messaging.'));
+
+      document.head.appendChild(script);
+    });
+  }
+
+  async function webToken(u) {
     await loadLib();
-    const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
-    const m=firebase.messaging();
-    const token=await m.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
-    if(token)save(u,token,ios?'ios-web':'web');
-    m.onMessage(p=>{const n=p.notification||{};reg.showNotification(n.title||'Nexi Gestão',{body:n.body||'',icon:'logo.png'})});
+
+    const reg = await navigator.serviceWorker.register(
+      'firebase-messaging-sw.js'
+    );
+
+    const messaging = firebase.messaging();
+
+    const token = await messaging.getToken({
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: reg
+    });
+
+    if (token) {
+      await save(u, token, ios ? 'ios-web' : 'web');
+    }
+
+    messaging.onMessage(payload => {
+      const n = payload.notification || {};
+
+      reg.showNotification(n.title || 'Nexi Gestão', {
+        body: n.body || '',
+        icon: 'logo.png'
+      });
+    });
   }
 
-  function webButton(u){
-    if(!('Notification' in window)||!('serviceWorker' in navigator))return;
-    if(Notification.permission==='granted')return webToken(u);
-    if(Notification.permission==='denied')return;
-    const b=document.createElement('button');b.type='button';b.textContent='🔔 Notificações';b.className='sm';
-    b.onclick=async()=>{
-      if(ios&&!standalone)return alert('No iPhone: toque em Compartilhar → "Adicionar à Tela de Início", abra o app pelo ícone e toque aqui de novo.');
-      const r=await Notification.requestPermission();
-      if(r==='granted'){b.remove();webToken(u)}
+  /* Botão de autorização para Web */
+  function webButton(u) {
+    if (
+      !('Notification' in window) ||
+      !('serviceWorker' in navigator)
+    ) return;
+
+    if (Notification.permission === 'granted') {
+      return webToken(u);
+    }
+
+    if (Notification.permission === 'denied') {
+      console.warn('Notificações bloqueadas nas configurações do navegador.');
+      return;
+    }
+
+    if (document.querySelector('#nexi-push-button')) return;
+
+    const b = document.createElement('button');
+    b.id = 'nexi-push-button';
+    b.type = 'button';
+    b.textContent = '🔔 Notificações';
+    b.className = 'sm';
+
+    b.onclick = async () => {
+      try {
+        if (ios && !standalone) {
+          alert(
+            'No iPhone: toque em Compartilhar → Adicionar à Tela de Início, abra o app pelo ícone e tente novamente.'
+          );
+          return;
+        }
+
+        const result = await Notification.requestPermission();
+
+        if (result === 'granted') {
+          b.remove();
+          await webToken(u);
+        }
+      } catch (e) {
+        console.error('Erro ao ativar notificações Web:', e);
+      }
     };
-    const anchor=document.querySelector('#so');(anchor&&anchor.parentNode)?anchor.parentNode.insertBefore(b,anchor):document.body.append(b);
+
+    const anchor = document.querySelector('#so');
+
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(b, anchor);
+    } else {
+      document.body.appendChild(b);
+    }
   }
 
-  /* Avisa o Worker de que algo mudou (ele envia o push aos outros aparelhos) */
-  window.nexiNotify=async function(a){try{
-    const u=firebase.auth().currentUser;if(!u||WORKER_URL.indexOf('http')!==0)return;
-    const token=await u.getIdToken();
-    fetch(WORKER_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({token,mod:a.mod,titulo:a.titulo,texto:a.texto,afEmail:a.afEmail||''})}).catch(()=>{});
-  }catch(e){}};
+  /* Avisa o Worker sobre uma atividade do sistema */
+  window.nexiNotify = async function (a) {
+    try {
+      const u = firebase.auth().currentUser;
 
-  firebase.auth().onAuthStateChanged(u=>{
-    if(!u||started)return;started=true;
-    (native()?initNative(u):webButton(u)).catch(e=>console.error('push',e));
+      if (!u || !WORKER_URL.startsWith('https://')) return;
+
+      const token = await u.getIdToken();
+
+      const response = await fetch(WORKER_URL, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'text/plain'
+        },
+        body: JSON.stringify({
+          token: token,
+          mod: a.mod,
+          titulo: a.titulo,
+          texto: a.texto,
+          afEmail: a.afEmail || ''
+        })
+      });
+
+      if (!response.ok) {
+        console.error('Worker recusou a solicitação:', response.status);
+      }
+    } catch (e) {
+      console.error('Erro ao solicitar notificação:', e);
+    }
+  };
+
+  /* Controle de login e troca de usuários */
+  firebase.auth().onAuthStateChanged(async u => {
+    const email = u && u.email ? u.email.toLowerCase() : null;
+
+    if (!email) {
+      currentEmail = null;
+      return;
+    }
+
+    if (currentEmail === email) return;
+
+    currentEmail = email;
+
+    try {
+      if (native()) {
+        await initNative(u);
+      } else {
+        webButton(u);
+      }
+    } catch (e) {
+      console.error('Erro ao inicializar notificações:', e);
+    }
   });
 })();
+        
