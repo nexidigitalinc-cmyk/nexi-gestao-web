@@ -1,8 +1,7 @@
-
 /* Notificações push: APK Android (nativo) + Web (Android e iPhone/PWA) */
 (function () {
   const VAPID_KEY = 'BF7YMmcT1V1ejLan8LSrGMXBFBy88KGNHKlrJrszbs2IZnoyP5sauU3ljB7JRI8Mhl8i7Oi0AKYslXkQ0eZWfKE';
-  const WORKER_URL = 'https://nexi-push.nexidigital-inc.workers.dev';
+  const WORKER_URL = 'https://workers.dev';
 
   const native = () =>
     window.Capacitor &&
@@ -17,7 +16,6 @@
   let currentEmail = null;
   let currentToken = null;
   let currentPlatform = null;
-  let nativePluginPromise = null;
   let webListening = false;
 
   /* Aviso na tela quando a notificação chega com o app aberto */
@@ -60,18 +58,18 @@
       });
   }
 
-  /* APK Android: plugin nativo Capacitor */
+  /* APK Android: plugin nativo Capacitor via ponte global */
   async function getNativePlugin() {
-    if (!nativePluginPromise) {
-      nativePluginPromise = import('./capacitor-push.mjs')
-        .then(mod => mod.PushNotifications)
-        .catch(e => {
-          console.error('Plugin nativo de notificações não encontrado:', e);
-          return null;
-        });
+    if (
+      window.Capacitor &&
+      window.Capacitor.Plugins &&
+      window.Capacitor.Plugins.PushNotifications
+    ) {
+      return window.Capacitor.Plugins.PushNotifications;
     }
 
-    return nativePluginPromise;
+    console.error('Plugin nativo PushNotifications não encontrado no objeto Capacitor.');
+    return null;
   }
 
   async function initNative(u) {
@@ -132,7 +130,7 @@
 
       const script = document.createElement('script');
       script.src =
-        'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';
+        'https://gstatic.com';
 
       script.onload = resolve;
       script.onerror = () =>
@@ -303,4 +301,4 @@
     }
   });
 })();
-        
+  
