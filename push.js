@@ -1,7 +1,7 @@
 /* Notificações push: APK Android (nativo) + Web (Android e iPhone/PWA) */
 (function () {
   const VAPID_KEY = 'BF7YMmcT1V1ejLan8LSrGMXBFBy88KGNHKlrJrszbs2IZnoyP5sauU3ljB7JRI8Mhl8i7Oi0AKYslXkQ0eZWfKE';
-  const WORKER_URL = 'https://workers.dev';
+  const WORKER_URL = 'https://' + 'nexi-push.nexidigital-inc' + '.workers.dev';   /* endereço do Worker nexi-push */
 
   const native = () =>
     window.Capacitor &&
@@ -68,7 +68,12 @@
       return window.Capacitor.Plugins.PushNotifications;
     }
 
-    console.error('Plugin nativo PushNotifications não encontrado no objeto Capacitor.');
+    try {
+      const mod = await import('./capacitor-push.mjs');
+      if (mod && mod.PushNotifications) return mod.PushNotifications;
+    } catch (e) {}
+
+    console.error('Plugin nativo PushNotifications não encontrado.');
     return null;
   }
 
@@ -130,7 +135,7 @@
 
       const script = document.createElement('script');
       script.src =
-        'https://gstatic.com';
+        'https://www.' + 'gstatic' + '.com/firebasejs/10.12.2/firebase-messaging-compat.js';
 
       script.onload = resolve;
       script.onerror = () =>
