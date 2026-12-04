@@ -15,10 +15,37 @@
     matchMedia('(display-mode: standalone)').matches;
 
   let currentEmail = null;
+  let currentToken = null;
+  let currentPlatform = null;
   let nativePluginPromise = null;
+  let webListening = false;
+
+  /* Aviso na tela quando a notificação chega com o app aberto */
+  function toast(title, body) {
+    try {
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.style.cssText =
+        'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);' +
+        'z-index:99;background:#1a1a1a;color:#fff;border:1px solid #e8650a;border-radius:12px;' +
+        'padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.4);font:14px system-ui,sans-serif';
+      const b = document.createElement('b');
+      b.textContent = title || 'Nexi Gestão';
+      b.style.display = 'block';
+      const m = document.createElement('span');
+      m.textContent = body || '';
+      t.append(b, m);
+      t.onclick = () => t.remove();
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 6000);
+    } catch (e) {}
+  }
 
   function save(u, token, platform) {
     if (!u || !u.email || !token) return Promise.resolve();
+
+    currentToken = token;
+    currentPlatform = platform;
 
     return firebase.firestore()
       .collection('push_tokens')
@@ -63,6 +90,26 @@
       console.warn('Permissão de notificações não concedida.');
       return;
     }
+
+    /* Canal de alta prioridade: o aviso aparece na tela e toca, como mensagem */
+    try {
+      await P.createChannel({
+        id: 'nexi',
+        name: 'Nexi Gestão',
+        description: 'Avisos de serviços, agenda e equipe',
+        importance: 5,
+        visibility: 1,
+        vibration: true
+      });
+    } catch (e) {
+      console.warn('Canal de notificação não criado:', e);
+    }
+
+    try { await P.removeAllListeners(); } catch (e) {}
+
+    await P.addListener('pushNotificationReceived', n => {
+      toast(n.title, n.body);
+    });
 
     await P.addListener('registration', async t => {
       await save(u, t.value, 'android');
@@ -113,14 +160,20 @@
       await save(u, token, ios ? 'ios-web' : 'web');
     }
 
-    messaging.onMessage(payload => {
-      const n = payload.notification || {};
+    if (!webListening) {
+      webListening = true;
 
-      reg.showNotification(n.title || 'Nexi Gestão', {
-        body: n.body || '',
-        icon: 'logo.png'
+      messaging.onMessage(payload => {
+        const n = payload.notification || {};
+
+        toast(n.title, n.body);
+
+        reg.showNotification(n.title || 'Nexi Gestão', {
+          body: n.body || '',
+          icon: 'logo.png'
+        });
       });
-    });
+    }
   }
 
   /* Botão de autorização para Web */
@@ -196,7 +249,8 @@
           mod: a.mod,
           titulo: a.titulo,
           texto: a.texto,
-          afEmail: a.afEmail || ''
+          afEmail: a.afEmail || '',
+          dentistEmail: a.dentistEmail || ''
         })
       });
 
@@ -206,6 +260,23 @@
     } catch (e) {
       console.error('Erro ao solicitar notificação:', e);
     }
+  };
+
+  /* Ao sair, desliga este aparelho do usuário: quem sai não recebe mais os avisos dele */
+  window.nexiUnlinkPush = function () {
+    const token = currentToken;
+    currentToken = null;
+    currentEmail = null;
+
+    if (!token || !firebase.auth().currentUser) return Promise.resolve();
+
+    const task = firebase.firestore()
+      .collection('push_tokens')
+      .doc(token)
+      .set({ email: '', platform: currentPlatform || '', ts: Date.now() })
+      .catch(() => {});
+
+    return Promise.race([task, new Promise(r => setTimeout(r, 3000))]);
   };
 
   /* Controle de login e troca de usuários */

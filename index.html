@@ -88,7 +88,7 @@ details.nf>form,details.nf>.card{margin-top:8px}
 .dlab{font-size:18px;font-weight:700;margin:4px 2px 6px}
 .pb{height:6px;border-radius:99px;background:var(--bd);overflow:hidden;margin:4px 0 12px}.pb i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .gh{font-size:13px;font-weight:700;color:var(--mu);margin:14px 2px 6px;text-transform:capitalize}
-.ag{display:grid;grid-template-columns:62px 1fr auto;gap:10px;border-left:4px solid var(--sc,var(--c1))}
+.ag{display:grid;grid-template-columns:74px 1fr auto;gap:10px;border-left:4px solid var(--sc,var(--c1))}
 .at b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.at small{color:var(--mu);font-size:11px}
 .ag .ab b{display:block;overflow-wrap:anywhere}
 .ad{margin:4px 0 0;font-size:14px;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -128,7 +128,7 @@ details.nf>form,details.nf>.card{margin-top:8px}
 
 <section id="clientes">
  <details class="nf" id="nfc"><summary>＋ Novo cliente</summary>
- <form id="fc" class="card"><input id="cd" placeholder="Dentista / clínica" required><input id="cp" placeholder="Paciente" required><input id="cs" placeholder="Serviço" required>
+ <form id="fc" class="card"><input id="cd" placeholder="Dentista / clínica" required><label class="fl" id="cDentistWrap"><span>Dentista cadastrado (opcional) — o serviço aparece no aplicativo dele</span><select id="cDentistAssignee"><option value="">Sem vínculo</option></select></label><label class="fl"><span>ou e-mail do dentista (opcional)</span><input id="cDentistEmail" type="email" placeholder="ex.: tom@gmail.com" autocomplete="off"></label><input id="cp" placeholder="Paciente" required><input id="cs" placeholder="Serviço" required>
  <div class="row"><input id="cv" type="number" step="0.01" min="0" placeholder="Preço"><input id="cz" type="date" title="Prazo de entrega"></div><button class="p">Adicionar cliente</button></form></details>
  <input id="cq" class="search" type="search" placeholder="🔎 Buscar dentista, paciente ou serviço">
  <div class="chips" id="cc"><button data-s="" class="on">Todos <span class="n">0</span></button><button data-s="entrada"><span class="dot d-entrada"></span>Entrada <span class="n">0</span></button><button data-s="andamento"><span class="dot d-andamento"></span>Andamento <span class="n">0</span></button><button data-s="finalizado"><span class="dot d-finalizado"></span>Finalizado <span class="n">0</span></button></div><div id="lc"></div></section>
@@ -155,9 +155,11 @@ details.nf>form,details.nf>.card{margin-top:8px}
  <select id="afw" style="margin-bottom:6px;display:none"></select>
  <div id="la"></div></section>
 
-<section id="equipe"><form id="fe" class="card"><b>Cadastrar usuário</b><span class="mu">Você escolhe o que cada pessoa enxerga no aplicativo dela.</span><input id="en" placeholder="Nome" required><input id="ee" type="email" placeholder="E-mail" required><input id="ep" type="text" minlength="6" placeholder="Senha inicial (mín. 6)" required>
- <div class="sec">Recursos liberados</div><div id="nsw"></div>
- <details><summary>＋ Mais categorias do aplicativo</summary><div id="nsx"></div></details>
+<section id="equipe"><form id="fdent" class="card"><b>Cadastrar dentista</b><span class="mu">Acesso exclusivo: o dentista vê no aplicativo dele somente os serviços vinculados ao e-mail dele, apenas para consulta e acompanhamento.</span><input id="dnm" placeholder="Nome (ex.: Dr. Anthonelle)" required><input id="dem" type="email" placeholder="E-mail do dentista" required><input id="dpw" type="text" minlength="6" placeholder="Senha inicial (mín. 6)" required><button class="p">Cadastrar dentista</button></form>
+<div class="sec" style="margin:14px 2px 8px">Dentistas cadastrados</div><div id="led"></div>
+<form id="fe" class="card" style="margin-top:18px"><b>Cadastrar usuário</b><span class="mu">Você escolhe o que cada pessoa enxerga no aplicativo dela.</span><input id="en" placeholder="Nome" required><input id="ee" type="email" placeholder="E-mail" required><input id="ep" type="text" minlength="6" placeholder="Senha inicial (mín. 6)" required>
+ <div id="permissoesEquipe"><div class="sec">Recursos liberados</div><div id="nsw"></div>
+ <details><summary>＋ Mais categorias do aplicativo</summary><div id="nsx"></div></details></div>
  <button class="p">Cadastrar</button></form><div class="sec" style="margin:14px 2px 8px">Usuários cadastrados</div><div id="le2"></div></section>
 </main>
 <div id="ov"><img alt=""></div>
@@ -180,6 +182,7 @@ const LIB_DEFAULT={afiliados:false,operacao:false}; /* novo usuário começa 100
 
 let ME=null,unEq=null;
 const isAdm=()=>!!ME&&ME.role==='admin';
+const isDentist=()=>!!ME&&ME.role==='dentista';
 const allowed=id=>isAdm()||(!!ME&&id!=='equipe'&&!!ME.mods&&ME.mods[id]===true);
 const effMods=d=>d.modulos||(d.role==='afiliado'?{afiliados:true}:{operacao:true,afiliados:true}); /* contas antigas */
 
@@ -202,13 +205,14 @@ addEventListener('popstate',e=>{if(!ME)return;e.state&&e.state.m&&allowed(e.stat
 
 function tileInfo(id,t){
  if(id==='clientes'){const n=V.clientes.filter(x=>x.d.status!=='finalizado').length;return n?n+' em aberto':'Nenhum em aberto'}
- if(id==='operacao'||id==='organizacao'){const n=V.tarefas.filter(x=>x.d.area===id&&x.d.date===t&&!x.d.done).length;return n?n+' para hoje':'Livre hoje'}
+ if(id==='operacao'||id==='organizacao'){const n=V.tarefas.filter(x=>x.d.area===id&&x.d.date<=t&&(x.d.dateEnd||x.d.date)>=t&&!x.d.done).length;return n?n+' para hoje':'Livre hoje'}
  if(id==='stock'){const n=V.stock.filter(x=>x.d.min>0&&x.d.qty<=x.d.min).length;return n?'⚠️ '+n+' no mínimo':''}
  if(id==='afiliados'){const r=V.aff.reduce((s,x)=>s+(x.d.pago?0:x.d.comissao||0),0);return r>0?brl(r)+' a receber':'Em dia'}
  if(id==='equipe')return V.equipe.length+' usuário(s)';
  return''}
 function renderDash(){if(!ME)return;const t=td(),tiles=[];
  MODS.forEach(m=>{const ok=allowed(m.id);
+  if(isDentist()&&m.id!=='clientes')return;
   if(!ok&&(isAdm()||m.id==='equipe'))return;  /* tudo que não foi liberado pelo Dan/Matias aparece bloqueado */
   const b=mk('button','module-tile'+(ok?'':' lock'));b.type='button';b.append(mk('span','mi',ok?m.i:'🔒'),mk('span','ml',m.n));
   const sub=ok?tileInfo(m.id,t):'Não liberado';if(sub)b.append(mk('span','ms',sub));
@@ -229,11 +233,11 @@ const STN={entrada:'Entrada',andamento:'Andamento',finalizado:'Finalizado'};
 function logAct(op,c,id,data){try{
  const ex=(V[c]||[]).find(x=>x.id===id),d={...(ex?ex.d:{}),...(data||{})};
  const mod=c==='tarefas'?(d.area==='organizacao'?'organizacao':'operacao'):c==='aff'?'aff':c;
- const nome={clientes:[d.dentist,d.patient].filter(Boolean).join(' · '),tarefas:(d.time?d.time+' ':'')+(d.title||''),stock:d.name,fin:[d.type,d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),despesas:[d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),aff:d.servico,equipe:d.nome}[c]||'';
+ const nome={clientes:[d.dentist,d.patient].filter(Boolean).join(' · '),tarefas:(d.date?fmtD(d.date).slice(0,5)+' ':'')+(d.time?d.time+' ':'')+(d.title||''),stock:d.name,fin:[d.type,d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),despesas:[d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),aff:d.servico,equipe:d.nome}[c]||'';
  let v=op==='set'?'adicionou':op==='delete'?'excluiu':'atualizou';
  if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de'}
  if(op==='set'&&(data.comp||data.img))v+=' (com arquivo)';
- window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:''),afEmail:d.afEmail||''})}catch(e){}}
+ window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:''),afEmail:d.afEmail||'',dentistEmail:c==='clientes'?(d.dentistEmail||''):''})}catch(e){}}
 function act(op,c,id,data){logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>console.error(e))}
 function item(...k){const c=mk('div','card it');c.append(...k);return c}
 function info(t,s){const d=mk('div');d.append(mk('b',null,t),mk('small',null,s));return d}
@@ -244,24 +248,34 @@ function sw(label,sub,on,fn){const l=mk('label','sw'),i=mk('input'),s=mk('span',
 
 /* ───────── Clientes: etiquetas coloridas + evolução até a finalização ───────── */
 const ST=[['entrada','Entrada'],['andamento','Andamento'],['finalizado','Finalizado']];
-function rClientes(){const box=$('#lc'),all=view('clientes'),q=($('#cq').value||'').toLowerCase().trim(),t=td();
+function rClientes(){const dentista=isDentist();$('#nfc').style.display=dentista?'none':'';const box=$('#lc'),all=view('clientes'),q=($('#cq').value||'').toLowerCase().trim(),t=td();
  document.querySelectorAll('#cc button').forEach(b=>{const s=b.dataset.s;b.querySelector('.n').textContent=s?all.filter(x=>x.d.status===s).length:all.length});
- const a=all.filter(x=>(!cf||x.d.status===cf)&&(!q||[x.d.dentist,x.d.patient,x.d.service].join(' ').toLowerCase().includes(q)))
+ const a=all.filter(x=>(!cf||x.d.status===cf)&&(!q||[x.d.dentistaResponsavel,x.d.dentistEmail,x.d.dentist,x.d.patient,x.d.service].join(' ').toLowerCase().includes(q)))
   .sort((x,y)=>((x.d.status==='finalizado'?'1':'0')+(x.d.date||'9')).localeCompare((y.d.status==='finalizado'?'1':'0')+(y.d.date||'9')));
  if(!a.length)return empty(box,q||cf?'Nada encontrado':'Nenhum cliente');
  box.replaceChildren(...a.map(({id,d})=>{
   const i=Math.max(0,ST.findIndex(x=>x[0]===d.status)),s=ST[i][0],c=mk('div','card cl s-'+s),h=mk('div','ch'),l=mk('div');
-  l.append(mk('b',null,d.dentist),mk('small',null,d.patient+' · '+d.service));h.append(l,tag(ST[i][1],'t-'+s));
-  const m=mk('div','cm');if(d.price)m.append(mk('b',null,brl(d.price)));
+  l.append(mk('b',null,d.dentist||d.dentistaResponsavel||'Dentista não informado'),mk('small',null,d.patient+' · '+d.service));h.append(l,tag(ST[i][1],'t-'+s));
+  const m=mk('div','cm');if(d.price&&!dentista)m.append(mk('b',null,brl(d.price)));
+  if(!dentista){m.append(d.dentistEmail?tag('👤 '+(d.dentistaResponsavel||d.dentistEmail),'t-neutro'):tag('Sem dentista vinculado','t-neutro'))}
   if(d.date){m.append(s==='finalizado'?tag('Prazo '+fmtD(d.date),'t-neutro'):d.date<t?tag('Atrasado · '+fmtD(d.date),'t-alerta'):d.date===t?tag('Entrega hoje','t-andamento'):tag('Prazo '+fmtD(d.date),'t-neutro'))}
   const sp=mk('div','stepper');
-  ST.forEach(([k,n],j)=>{const b=mk('button','stp'+(j<=i?' ok':'')+(j===i?' cur':''));b.type='button';b.title='Mover para '+n;b.append(mk('i',null,j<i||(j===i&&i===2)?'✓':j===i?'•':''),mk('span',null,n));b.onclick=()=>{if(j!==i)act('update','clientes',id,{status:k})};sp.append(b)});
-  const ca=mk('div','ca'),nx=ST[i+1];
-  if(nx){const b=mk('button','p','Avançar → '+nx[1]);b.type='button';b.onclick=()=>act('update','clientes',id,{status:nx[0]});ca.append(b)}else ca.append(mk('span','mu','✔ Concluído'));
-  ca.append(xbtn('clientes',id));c.append(h,m,sp,ca);return c}))}
+  ST.forEach(([k,n],j)=>{const b=mk('button','stp'+(j<=i?' ok':'')+(j===i?' cur':''));b.type='button';b.disabled=dentista;b.title=dentista?n:'Mover para '+n;b.append(mk('i',null,j<i||(j===i&&i===2)?'✓':j===i?'•':''),mk('span',null,n));if(!dentista)b.onclick=()=>{if(j!==i)act('update','clientes',id,{status:k})};sp.append(b)});
+  const ca=mk('div','ca');
+  if(dentista){ca.append(tag('Acompanhamento somente leitura','t-neutro'));}
+  else{const nx=ST[i+1];if(nx){const b=mk('button','p','Avançar → '+nx[1]);b.type='button';b.onclick=()=>act('update','clientes',id,{status:nx[0]});ca.append(b)}else ca.append(mk('span','mu','✔ Concluído'));ca.append(bt('👤 Vincular',()=>vincular(id,d)),xbtn('clientes',id));ca.style.flexWrap='wrap'}
+  c.append(h,m,sp,ca);return c;}))}
 document.querySelectorAll('#cc button').forEach(b=>b.onclick=()=>{cf=b.dataset.s;document.querySelectorAll('#cc button').forEach(x=>x.classList.toggle('on',x===b));rClientes()});
 $('#cq').oninput=rClientes;
-$('#fc').onsubmit=e=>{e.preventDefault();act('set','clientes',uid(),{dentist:$('#cd').value.trim(),patient:$('#cp').value.trim(),service:$('#cs').value.trim(),price:+$('#cv').value||0,date:$('#cz').value,status:'entrada'});$('#fc').reset();$('#nfc').open=false};
+const normMail=v=>(v||'').trim().toLowerCase(),okMail=v=>/^\S+@\S+\.\S+$/.test(v);
+const dentByEmail=e=>e?view('equipe').find(x=>x.d.role==='dentista'&&x.d.email===e):null;
+function refreshDentistAssignees(){const sel=$('#cDentistAssignee'),prev=sel.value;const ds=view('equipe').filter(x=>x.d.role==='dentista'&&x.d.ativo);sel.replaceChildren(new Option('Sem vínculo',''),...ds.map(x=>new Option(x.d.nome+' · '+x.d.email,x.d.email)));if(ds.some(x=>x.d.email===prev))sel.value=prev;$('#cDentistWrap').style.display=ds.length?'':'none'}
+/* vincula (ou troca) o dentista de um serviço já lançado, inclusive antigos */
+function vincular(id,d){const ds=view('equipe').filter(x=>x.d.role==='dentista'),lista=ds.length?'\n\nDentistas cadastrados:\n'+ds.map(x=>'• '+x.d.nome+': '+x.d.email).join('\n'):'';
+ const r=prompt('E-mail do dentista responsável por este serviço (deixe vazio para desvincular):'+lista,d.dentistEmail||'');if(r===null)return;
+ const em=normMail(r);if(em&&!okMail(em))return alert('E-mail inválido.');const dr=dentByEmail(em);
+ act('update','clientes',id,{dentistEmail:em,dentistaResponsavel:dr?dr.d.nome:''})}
+$('#fc').onsubmit=e=>{e.preventDefault();const em=normMail($('#cDentistEmail').value)||normMail($('#cDentistAssignee').value);if(em&&!okMail(em))return alert('E-mail do dentista inválido.');const dr=dentByEmail(em);act('set','clientes',uid(),{dentist:$('#cd').value.trim(),dentistEmail:em,dentistaResponsavel:dr?dr.d.nome:'',patient:$('#cp').value.trim(),service:$('#cs').value.trim(),price:+$('#cv').value||0,date:$('#cz').value,status:'entrada'});$('#fc').reset();$('#nfc').open=false};
 
 /* ───────── Agenda Lab (id interno "operacao") e Organização: mesma agenda detalhada ───────── */
 function parseLines(txt){return txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
@@ -276,17 +290,17 @@ function buildAgenda(area,who){
  const fl=(t,el)=>{const l=mk('label','fl');l.append(mk('span',null,t),el);return l};
  /* formulário */
  const det=mk('details','nf'),sm=mk('summary',null,'＋ Novo compromisso'),f=mk('form','card');
- const T=mk('input'),D=mk('textarea'),dt=mk('input'),h1=mk('input'),h2=mk('input'),pr=mk('select'),cl=mk('input'),bs=mk('button','p','Adicionar'),bc=mk('button',null,'Cancelar'),r1=mk('div','row'),r2=mk('div','row');
+ const T=mk('input'),D=mk('textarea'),dt=mk('input'),de=mk('input'),h1=mk('input'),h2=mk('input'),pr=mk('select'),cl=mk('input'),bs=mk('button','p','Adicionar'),bc=mk('button',null,'Cancelar'),r1=mk('div','row'),r2=mk('div','row');
  T.placeholder='O que fazer? (ex.: Prova de coroa – Dra. Rita)';T.required=true;D.placeholder='Descrição / detalhes (materiais, cor, observações…)';D.rows=3;
- dt.type='date';dt.required=true;h1.type='time';h2.type='time';cl.placeholder='Dentista / cliente (opcional)';
+ dt.type='date';dt.required=true;de.type='date';de.required=true;h1.type='time';h2.type='time';cl.placeholder='Dentista / cliente (opcional)';
  [['normal','Prioridade normal'],['alta','Prioridade alta'],['baixa','Prioridade baixa']].forEach(([k,n])=>{const o=mk('option',null,n);o.value=k;pr.append(o)});
  bc.type='button';bc.style.display='none';
- r1.append(fl('Data',dt));r2.append(fl('Início',h1),fl('Fim',h2));f.append(T,D,r1,r2,pr,cl,bs,bc);det.append(sm,f);
- const reset=()=>{S.edit=null;T.value=D.value=h1.value=h2.value=cl.value='';pr.value='normal';dt.value=S.date;bs.textContent='Adicionar';bc.style.display='none';sm.textContent='＋ Novo compromisso';det.open=false};
- S.edit_=(id,d)=>{S.edit=id;T.value=d.title||'';D.value=d.desc||'';dt.value=d.date||td();h1.value=d.time||'';h2.value=d.timeEnd||'';pr.value=d.prio||'normal';cl.value=d.cliente||'';bs.textContent='Salvar alterações';bc.style.display='';sm.textContent='✎ Editando compromisso';det.open=true;det.scrollIntoView({behavior:'smooth',block:'start'})};
- bc.onclick=reset;
- f.onsubmit=e=>{e.preventDefault();if(h1.value&&h2.value&&h2.value<h1.value)return alert('O horário de fim precisa ser depois do início.');
-  const v={title:T.value.trim(),desc:D.value.trim(),date:dt.value,time:h1.value,timeEnd:h1.value?h2.value:'',prio:pr.value,cliente:cl.value.trim()};
+ r1.append(fl('Início — data',dt),fl('Término — data',de));r2.append(fl('Início — hora',h1),fl('Término — hora',h2));f.append(T,D,r1,r2,pr,cl,bs,bc);det.append(sm,f);
+ const reset=()=>{S.edit=null;T.value=D.value=h1.value=h2.value=cl.value='';pr.value='normal';dt.value=de.value=S.date;bs.textContent='Adicionar';bc.style.display='none';sm.textContent='＋ Novo compromisso';det.open=false};
+ S.edit_=(id,d)=>{S.edit=id;T.value=d.title||'';D.value=d.desc||'';dt.value=d.date||td();de.value=d.dateEnd||d.date||td();h1.value=d.time||'';h2.value=d.timeEnd||'';pr.value=d.prio||'normal';cl.value=d.cliente||'';bs.textContent='Salvar alterações';bc.style.display='';sm.textContent='✎ Editando compromisso';det.open=true;det.scrollIntoView({behavior:'smooth',block:'start'})};
+ bc.onclick=reset;dt.onchange=()=>{if(!de.value||de.value<dt.value)de.value=dt.value};
+ f.onsubmit=e=>{e.preventDefault();if(de.value<dt.value)return alert('A data de término não pode ser antes da data de início.');if(de.value===dt.value&&h1.value&&h2.value&&h2.value<h1.value)return alert('O horário de término precisa ser depois do início.');
+  const v={title:T.value.trim(),desc:D.value.trim(),date:dt.value,dateEnd:de.value||dt.value,time:h1.value,timeEnd:h2.value,prio:pr.value,cliente:cl.value.trim()};
   S.edit?act('update','tarefas',S.edit,v):act('set','tarefas',uid(),{...v,area,done:false});
   S.date=v.date;reset();rAgenda(area)};
  /* navegação por dia / filtros */
@@ -307,12 +321,14 @@ function buildAgenda(area,who){
   b.commit().then(()=>window.nexiNotify&&nexiNotify({mod:area,titulo:MN[area],texto:ME.nome+' importou '+it.length+' compromisso(s)',afEmail:''})).catch(e=>console.error(e));S.date=idt.value||td();ta.value='';ifl.value='';imp.open=false;alert(it.length+' item(ns) importado(s).')};
  s.append(mk('div','who','Responsável: '+who),det,modes,nav,lab,sumb,l,imp);
  Object.assign(S,{nav,di,lab,sum:sumb,list:l});reset()}
-function agCard(area,id,d){
- const late=!d.done&&d.date<td(),c=mk('div','card ag'+(d.done?' done':'')),tm=mk('div','at'),bd=mk('div','ab'),tg=mk('div','tgs'),ac=mk('div','acts');
+function agCard(area,id,d,day){
+ const ed=d.dateEnd||d.date,multi=ed>d.date,late=!d.done&&ed<td(),c=mk('div','card ag'+(d.done?' done':'')),tm=mk('div','at'),bd=mk('div','ab'),tg=mk('div','tgs'),ac=mk('div','acts');
  c.style.setProperty('--sc',d.done?'var(--c3)':d.prio==='alta'?'var(--c4)':d.prio==='baixa'?'var(--mu)':'var(--c1)');
- tm.append(mk('b',null,d.time||'Dia todo'));if(d.time&&d.timeEnd)tm.append(mk('small',null,'até '+d.timeEnd));
+ const endS=fmtD(ed).slice(0,5)+(d.timeEnd?' '+d.timeEnd:'');
+ if(multi){const cont=day&&day>d.date;tm.append(mk('b',null,cont?'Continua':(d.time||'Dia todo')),mk('small',null,cont&&day===ed?'até '+(d.timeEnd||'fim do dia'):'até '+endS))}
+ else{tm.append(mk('b',null,d.time||'Dia todo'));if(d.timeEnd)tm.append(mk('small',null,'até '+d.timeEnd))}
  bd.append(mk('b',null,d.title));if(d.desc)bd.append(mk('p','ad',d.desc));
- if(d.prio&&d.prio!=='normal'&&PRIO[d.prio])tg.append(tag(PRIO[d.prio][0],PRIO[d.prio][1]));if(late)tg.append(tag('Atrasada','t-alerta'));if(d.cliente)tg.append(tag('👤 '+d.cliente,'t-neutro'));
+ if(d.prio&&d.prio!=='normal'&&PRIO[d.prio])tg.append(tag(PRIO[d.prio][0],PRIO[d.prio][1]));if(late)tg.append(tag('Atrasada','t-alerta'));if(multi)tg.append(tag('📅 '+fmtD(d.date).slice(0,5)+(d.time?' '+d.time:'')+' → '+endS,'t-andamento'));if(d.cliente)tg.append(tag('👤 '+d.cliente,'t-neutro'));
  if(tg.children.length)bd.append(tg);if(d.por)bd.append(mk('small','by','Lançado por '+d.por));
  ac.append(ic(d.done?'↩':'✓',()=>act('update','tarefas',id,{done:!d.done}),d.done?'':'ok',d.done?'Reabrir':'Concluir'),ic('✎',()=>AG[area].edit_(id,d),'','Editar'),ic('✕',()=>{if(confirm('Excluir?'))act('delete','tarefas',id)},'','Excluir'));
  c.append(tm,bd,ac);return c}
@@ -320,12 +336,12 @@ function rAgenda(area){const S=AG[area];if(!S)return;
  const all=view('tarefas').filter(x=>x.d.area===area),t=td(),key=x=>(x.d.date||'')+(x.d.time||'');
  S.di.value=S.date;S.nav.style.display=S.mode==='dia'?'':'none';
  S.lab.style.display=S.mode==='dia'?'':'none';S.lab.textContent=dlabel(S.date)+(S.date===t?' · '+fmtD(t):'');
- const a=(S.mode==='dia'?all.filter(x=>x.d.date===S.date):S.mode==='pend'?all.filter(x=>!x.d.done):all).sort((x,y)=>key(x).localeCompare(key(y)));
+ const a=(S.mode==='dia'?all.filter(x=>x.d.date<=S.date&&(x.d.dateEnd||x.d.date)>=S.date):S.mode==='pend'?all.filter(x=>!x.d.done):all).sort((x,y)=>key(x).localeCompare(key(y)));
  if(S.mode==='dia'&&a.length){const dn=a.filter(x=>x.d.done).length,p=mk('div','pb'),i=mk('i');i.style.width=Math.round(dn/a.length*100)+'%';p.append(i);
   S.sum.replaceChildren(mk('div','mu',a.length+' compromisso(s) · '+dn+' concluído(s)'),p)}else S.sum.replaceChildren();
  if(!a.length)return empty(S.list,S.mode==='dia'?'Nada agendado para '+dlabel(S.date).toLowerCase():S.mode==='pend'?'Nenhuma pendência 🎉':'Nada agendado');
  const out=[];let g=null;
- a.forEach(({id,d})=>{if(S.mode!=='dia'&&d.date!==g){g=d.date;out.push(mk('div','gh',dlabel(d.date)+(d.date<t?' · atrasado':'')))}out.push(agCard(area,id,d))});
+ a.forEach(({id,d})=>{if(S.mode!=='dia'&&d.date!==g){g=d.date;out.push(mk('div','gh',dlabel(d.date)+((d.dateEnd||d.date)<t?' · atrasado':'')))}out.push(agCard(area,id,d,S.mode==='dia'?S.date:null))});
  S.list.replaceChildren(...out)}
 function rTarefas(){rAgenda('operacao');rAgenda('organizacao')}
 buildAgenda('operacao','Dan');buildAgenda('organizacao','Matias');
@@ -351,13 +367,13 @@ function rFin(){const box=$('#lf'),a=view('fin').sort((x,y)=>y.d.date.localeComp
  if(!a.length)return empty(box,'Nenhum lançamento');
  box.replaceChildren(...a.map(({id,d})=>{const l=mk('div');l.append(mk('b',d.type==='in'?'in':'out',(d.type==='in'?'+ ':'− ')+brl(d.value)),mk('small',null,d.desc+' · '+fmtD(d.date)));return item(l,xbtn('fin',id))}))}
 $('#ff').onsubmit=e=>{e.preventDefault();act('set','fin',uid(),{type:$('#ft').value,value:+$('#fv').value,desc:$('#fd').value.trim(),date:$('#fdt').value});$('#fv').value='';$('#fd').value=''};
-function render(){if(!ME)return;rClientes();rTarefas();rStock();rFin();rDesp();rAff();rEq();renderDash()}
+function render(){if(!ME)return;refreshDentistAssignees();rClientes();rTarefas();rStock();rFin();rDesp();rAff();rEq();renderDash()}
 
 /* ───────── Backup ───────── */
 const csv=(h,rows)=>'﻿'+[h,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"').join(';')).join('\r\n');
 $('#ex').onclick=async()=>{const s=td(),mkf=(n,t)=>new File([t],n+'-'+s+'.csv',{type:'text/csv'}),num=v=>String(v||0).replace('.',','),files=[
- mkf('clientes',csv(['Dentista','Paciente','Serviço','Preço','Prazo','Status'],view('clientes').map(({d})=>[d.dentist,d.patient,d.service,num(d.price),fmtD(d.date),d.status]))),
- mkf('tarefas',csv(['Área','Título','Descrição','Data','Início','Fim','Prioridade','Cliente','Feito'],view('tarefas').map(({d})=>[d.area==='operacao'?'Agenda Lab':'Organização',d.title,d.desc||'',fmtD(d.date),d.time||'',d.timeEnd||'',d.prio||'normal',d.cliente||'',d.done?'sim':'não']))),
+ mkf('clientes',csv(['Dentista','E-mail do dentista','Paciente','Serviço','Preço','Prazo','Status'],view('clientes').map(({d})=>[d.dentist,d.dentistEmail||'',d.patient,d.service,num(d.price),fmtD(d.date),d.status]))),
+ mkf('tarefas',csv(['Área','Título','Descrição','Data início','Data término','Início','Fim','Prioridade','Cliente','Feito'],view('tarefas').map(({d})=>[d.area==='operacao'?'Agenda Lab':'Organização',d.title,d.desc||'',fmtD(d.date),fmtD(d.dateEnd||d.date),d.time||'',d.timeEnd||'',d.prio||'normal',d.cliente||'',d.done?'sim':'não']))),
  mkf('estoque',csv(['Item','Quantidade','Mínimo'],view('stock').map(({d})=>[d.name,d.qty,d.min||0]))),
  mkf('financeiro',csv(['Tipo','Valor','Descrição','Data'],view('fin').map(({d})=>[d.type==='in'?'Entrada':'Saída',num(d.value),d.desc,fmtD(d.date)]))),
  mkf('afiliados',csv(['Afiliado','Serviço','Técnico','Prazo','Comissão','Situação'],view('aff').map(({d})=>[d.afNome,d.servico,d.tecnico,fmtD(d.prazo),num(d.comissao),d.pago?'paga':'a receber'])))];
@@ -413,47 +429,67 @@ function switchesFor(get,set){const main=LIB_MAIN.map(([k,sub])=>sw(MOD[k].n,sub
 function buildNewSw(){const x=switchesFor(k=>NU[k],(k,v)=>{NU[k]=v});$('#nsw').replaceChildren(...x.main);$('#nsx').replaceChildren(...x.ex)}
 buildNewSw();
 const EX=new Set();
-function rEq(){if(!isAdm())return;const box=$('#le2'),a=view('equipe').sort((x,y)=>(x.d.nome||'').localeCompare(y.d.nome||''));
- if(!a.length)return empty(box,'Nenhum usuário cadastrado');
- box.replaceChildren(...a.map(({id,d})=>{const c=mk('div','card us'+(d.ativo?'':' off')),h=mk('div','ch'),l=mk('div');
-  l.append(mk('b',null,d.nome),mk('small',null,d.email));h.append(l,tag(d.ativo?'Ativo':'Desativado',d.ativo?'t-finalizado':'t-neutro'));
-  const cur=()=>effMods((view('equipe').find(x=>x.id===id)||{d}).d),set=(k,v)=>{const m={...cur(),[k]:v};act('update','equipe',id,{modulos:m,role:roleOf(m)})},x=switchesFor(k=>effMods(d)[k]===true,set);
-  const m1=mk('div');m1.append(...x.main);const dt=mk('details'),sm=mk('summary',null,'Mais categorias'),m2=mk('div');m2.append(...x.ex);dt.append(sm,m2);dt.open=EX.has(id);dt.ontoggle=()=>{dt.open?EX.add(id):EX.delete(id)};
+function rEq(){if(!isAdm())return;const bu=$('#le2'),bd=$('#led'),a=view('equipe').sort((x,y)=>(x.d.nome||'').localeCompare(y.d.nome||''));
+const cards=a.map(({id,d})=>{const c=mk('div','card us'+(d.ativo?'':' off')),h=mk('div','ch'),l=mk('div');
+  l.append(mk('b',null,d.nome),mk('small',null,d.email),mk('small','mu',d.role==='dentista'?'Dentista · '+view('clientes').filter(x=>x.d.dentistEmail===d.email).length+' serviço(s) vinculado(s)':'Colaborador'));h.append(l,tag(d.ativo?'Ativo':'Desativado',d.ativo?'t-finalizado':'t-neutro'));
+  const cur=()=>effMods((view('equipe').find(x=>x.id===id)||{d}).d),set=(k,v)=>{const m={...cur(),[k]:v};act('update','equipe',id,{modulos:m,role:roleOf(m)})},x=d.role==='dentista'?{main:[],ex:[]}:switchesFor(k=>effMods(d)[k]===true,set);
+  const m1=mk('div');if(d.role==='dentista')m1.append(mk('small','mu','Acesso fixo: Clientes · todos os serviços vinculados a este dentista'));else m1.append(...x.main);const dt=mk('details'),sm=mk('summary',null,'Mais categorias'),m2=mk('div');m2.append(...x.ex);dt.append(sm,m2);dt.open=EX.has(id);dt.ontoggle=()=>{dt.open?EX.add(id):EX.delete(id)};if(d.role!=='dentista')m1.append(dt);
   const ca=mk('div','ca');ca.append(bt(d.ativo?'Desativar acesso':'Ativar acesso',()=>act('update','equipe',id,{ativo:!d.ativo})),bt('🔑 Nova senha',()=>auth.sendPasswordResetEmail(d.email).then(()=>alert('Link para nova senha enviado a '+d.email)).catch(y=>alert(y.message))),xbtn('equipe',id));ca.style.flexWrap='wrap';
-  c.append(h,m1,dt,ca);return c}))}
+  c.append(h,m1);if(d.role!=='dentista')c.append(dt);c.append(ca);return{dent:d.role==='dentista',c}});
+ const du=cards.filter(x=>x.dent).map(x=>x.c),us=cards.filter(x=>!x.dent).map(x=>x.c);
+ du.length?bd.replaceChildren(...du):empty(bd,'Nenhum dentista cadastrado');us.length?bu.replaceChildren(...us):empty(bu,'Nenhum usuário cadastrado')}
+async function criarAcesso(email,senha){let novo=true;const a2=(firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec')).auth();
+ try{await a2.createUserWithEmailAndPassword(email,senha)}catch(x){if(x.code==='auth/email-already-in-use')novo=false;else throw x}
+ await a2.signOut();return novo}
+const erroCad=x=>'Erro: '+(x.code==='auth/weak-password'?'senha fraca (mín. 6).':x.code==='auth/invalid-email'?'e-mail inválido.':(x.code||x.message));
 $('#fe').onsubmit=async e=>{e.preventDefault();const email=$('#ee').value.trim().toLowerCase(),nome=$('#en').value.trim(),senha=$('#ep').value;
  if(ADM[email])return alert('Esse e-mail já é administrador.');
- const b=e.submitter||$('#fe button.p');b.disabled=true;let novo=true;
- try{const a2=(firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec')).auth();
-  try{await a2.createUserWithEmailAndPassword(email,senha)}catch(x){if(x.code==='auth/email-already-in-use')novo=false;else throw x}
-  await a2.signOut();
+ if(view('equipe').some(x=>x.d.email===email&&x.d.role==='dentista'))return alert('Esse e-mail já está cadastrado como dentista.');
+ const b=e.submitter||$('#fe button.p');b.disabled=true;
+ try{const novo=await criarAcesso(email,senha);
   const m={...NU};
-  await col('equipe').doc(email).set({nome,email,role:roleOf(m),modulos:m,ativo:true,por:ME.nome,ts:Date.now()});
+  await col('equipe').doc(email).set({nome,email,role:roleOf(m),tipo:'usuario',modulos:m,ativo:true,por:ME.nome,ts:Date.now()});
   alert(novo?'Cadastrado! Passe o e-mail e a senha para '+nome+'.':'Esse e-mail já tinha conta: acesso liberado (a senha dele continua a mesma; use 🔑 para enviar nova).');$('#fe').reset();NU={...LIB_DEFAULT};buildNewSw()
- }catch(x){alert('Erro: '+(x.code==='auth/weak-password'?'senha fraca (mín. 6).':x.code==='auth/invalid-email'?'e-mail inválido.':(x.code||x.message)))}b.disabled=false};
+ }catch(x){alert(erroCad(x))}b.disabled=false};
+/* compara nomes sem título/acento para achar serviços antigos do mesmo dentista */
+const nomeBase=v=>(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(dra|dr|doutora|doutor)\b\.?/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+$('#fdent').onsubmit=async e=>{e.preventDefault();const email=$('#dem').value.trim().toLowerCase(),nome=$('#dnm').value.trim(),senha=$('#dpw').value;
+ if(ADM[email])return alert('Esse e-mail já é administrador.');
+ if(view('equipe').some(x=>x.d.email===email&&x.d.role!=='dentista'))return alert('Esse e-mail já está cadastrado como colaborador.');
+ const b=e.submitter||$('#fdent button.p');b.disabled=true;
+ try{const novo=await criarAcesso(email,senha);
+  await col('equipe').doc(email).set({nome,email,role:'dentista',tipo:'dentista',modulos:{clientes:true},ativo:true,por:ME.nome,ts:Date.now()});
+  alert(novo?'Dentista cadastrado! Passe o e-mail e a senha para '+nome+'.':'Esse e-mail já tinha conta: acesso de dentista liberado (a senha dele continua a mesma; use 🔑 para enviar nova).');$('#fdent').reset();
+  /* serviços antigos: sem dentista vinculado e com nome parecido */
+  const nb=nomeBase(nome),ant=nb?view('clientes').filter(x=>!x.d.dentistEmail&&nomeBase(x.d.dentist)&&(nomeBase(x.d.dentist).includes(nb)||nb.includes(nomeBase(x.d.dentist)))):[];
+  if(ant.length&&confirm('Encontrei '+ant.length+' serviço(s) antigo(s) com nome parecido com "'+nome+'". Vincular ao acesso dele?')){
+   const bt2=fs.batch();ant.forEach(x=>bt2.update(col('clientes').doc(x.id),{dentistEmail:email,dentistaResponsavel:nome}));
+   await bt2.commit();window.nexiNotify&&nexiNotify({mod:'clientes',titulo:'Clientes',texto:ME.nome+' vinculou '+ant.length+' serviço(s) ao seu acesso',afEmail:'',dentistEmail:email})}
+ }catch(x){alert(erroCad(x))}b.disabled=false};
 
 /* ───────── Login, perfis e sincronização ───────── */
 function show(m){const on=m==='in';$('main').style.display=on?'':'none';$('#lg').style.display=m==='out'?'block':'none';$('#dn').style.display=m==='deny'?'block':'none';$('#so').style.display=m==='out'?'none':'';$('#ex').style.display=on&&ME&&ME.role==='admin'?'':'none';$('#me').textContent=on&&ME?ME.nome:''}
 function colsFor(m){const c=[];if(m.clientes)c.push('clientes');if(m.operacao||m.organizacao)c.push('tarefas');if(m.stock)c.push('stock');if(m.fin)c.push('fin');if(m.despesas)c.push('despesas');if(m.afiliados)c.push('aff');return c}
 function listen(c){let r=col(c);
- if(!isAdm()){if(c==='tarefas'){const ar=['operacao','organizacao'].filter(k=>ME.mods[k]);r=ar.length===1?r.where('area','==',ar[0]):r.where('area','in',ar)}
+ if(isDentist()&&c==='clientes')r=r.where('dentistEmail','==',ME.email);
+ if(!isAdm()&&!isDentist()){if(c==='tarefas'){const ar=['operacao','organizacao'].filter(k=>ME.mods[k]);r=ar.length===1?r.where('area','==',ar[0]):r.where('area','in',ar)}
   else if(c==='aff')r=r.where('afEmail','==',ME.email)}
  return r.onSnapshot({includeMetadataChanges:true},q=>{V[c]=q.docs.map(x=>({id:x.id,d:x.data()}));P[c]=q.metadata.hasPendingWrites;status();render()},e=>console.error(c,e))}
 function enter(){
  unsub.forEach(f=>f());unsub=[];
  unsub=(isAdm()?COLS:colsFor(ME.mods)).map(listen);
- show('in');render();openDashboard()}
+ show('in');render();isDentist()?openModule('clientes',false):openDashboard()}
 auth.onAuthStateChanged(u=>{unsub.forEach(f=>f());unsub=[];unEq&&unEq();unEq=null;ME=null;
  if(!u){show('out');return}
  const email=(u.email||'').toLowerCase();
  if(ADM[email]){ME={email,nome:ADM[email],role:'admin',mods:{}};return enter()}
  unEq=col('equipe').doc(email).onSnapshot(s=>{const d=s.data();
-  if(d&&d.ativo===true){const w=ME,mods=effMods(d);ME={email,nome:d.nome,role:'user',mods};if(!w||JSON.stringify(w.mods)!==JSON.stringify(mods))enter();else{show('in');render()}}
+  if(d&&d.ativo===true){const w=ME,mods=effMods(d);ME={email,nome:d.nome,role:d.role==='dentista'?'dentista':'user',mods};if(!w||JSON.stringify(w.mods)!==JSON.stringify(mods))enter();else{show('in');render()}}
   else{ME=null;unsub.forEach(f=>f());unsub=[];$('#dm').textContent='O e-mail '+email+' ainda não foi liberado (ou foi desativado). Peça ao Dan ou ao Matias.';show('deny')}},
   ()=>{$('#dm').textContent='Não foi possível verificar o acesso de '+email+'. Verifique a internet e tente de novo.';show('deny')})});
 $('#lg').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#le').value.trim(),$('#lp').value).catch(x=>alert(x.code==='auth/network-request-failed'?'Sem internet.':'E-mail ou senha incorretos.'))};
 $('#fg').onclick=()=>{const m=$('#le').value.trim();if(!m)return alert('Digite seu e-mail acima.');auth.sendPasswordResetEmail(m).then(()=>alert('Link para criar nova senha enviado para '+m)).catch(()=>alert('Não foi possível enviar.'))};
-$('#so').onclick=$('#dx').onclick=()=>auth.signOut();
+$('#so').onclick=$('#dx').onclick=()=>{(window.nexiUnlinkPush?window.nexiUnlinkPush():Promise.resolve()).catch(()=>{}).then(()=>auth.signOut())};
 addEventListener('online',status);addEventListener('offline',status);
 show('out');status();
 </script><script src="push.js"></script></body></html>
