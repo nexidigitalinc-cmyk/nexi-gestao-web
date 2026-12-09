@@ -118,6 +118,12 @@ details.nf>form,details.nf>.card{margin-top:8px}
 .us.off{opacity:.65}
 .sec{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin:6px 0 0}
 .us details{margin-top:4px}
+
+/* Andamento do afiliado, revisão e edição */
+.eb{display:flex;gap:8px;margin-top:10px}.eb button{flex:1;font-weight:600;padding:9px 6px}
+.eb button.on{border-color:transparent;color:var(--on)}.eb button.ea.on{background:var(--c2)}.eb button.ec.on{background:var(--c3)}.eb button:disabled{opacity:.5}
+.rv{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--c4b);color:var(--c4);font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.rv b,.rv span{display:block}
+.edt{display:block;font-size:11px;color:var(--mu);margin-top:4px}
 </style></head><body>
 <header><div class="lg"><img src="logo.png" alt="Nexi Digital"><h1>Nexi Digital<small>Gestão do laboratório</small></h1></div><div style="text-align:right"><span id="st">conectando…</span> <span class="mu" id="me"></span><br><button id="so" class="sm" style="margin-top:4px;display:none">Sair</button> <button id="ex" class="sm" style="margin-top:4px">⬇ Backup</button></div></header>
 <form id="lg" class="card" style="display:none;margin:16px 12px"><b>Entrar</b><input id="le" type="email" placeholder="E-mail" autocomplete="username" required><input id="lp" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="fg" class="lk">Esqueci a senha</button></form>
@@ -127,9 +133,9 @@ details.nf>form,details.nf>.card{margin-top:8px}
 <div id="moduleTop"><button id="backHome" type="button">← Módulos</button><span id="moduleTitle"></span></div>
 
 <section id="clientes">
- <details class="nf" id="nfc"><summary>＋ Novo cliente</summary>
+ <details class="nf" id="nfc"><summary id="cfsum">＋ Novo cliente</summary>
  <form id="fc" class="card"><input id="cd" placeholder="Dentista / clínica" required><label class="fl" id="cDentistWrap"><span>Dentista cadastrado (opcional) — o serviço aparece no aplicativo dele</span><select id="cDentistAssignee"><option value="">Sem vínculo</option></select></label><label class="fl"><span>ou e-mail do dentista (opcional)</span><input id="cDentistEmail" type="email" placeholder="ex.: tom@gmail.com" autocomplete="off"></label><input id="cp" placeholder="Paciente" required><input id="cs" placeholder="Serviço" required>
- <div class="row"><input id="cv" type="number" step="0.01" min="0" placeholder="Preço"><input id="cz" type="date" title="Prazo de entrega"></div><button class="p">Adicionar cliente</button></form></details>
+ <div class="row"><input id="cv" type="number" step="0.01" min="0" placeholder="Preço"><input id="cz" type="date" title="Prazo de entrega"></div><button class="p" id="cbs">Adicionar cliente</button><button type="button" id="cbc" style="display:none">Cancelar</button></form></details>
  <input id="cq" class="search" type="search" placeholder="🔎 Buscar dentista, paciente ou serviço">
  <div class="chips" id="cc"><button data-s="" class="on">Todos <span class="n">0</span></button><button data-s="entrada"><span class="dot d-entrada"></span>Entrada <span class="n">0</span></button><button data-s="andamento"><span class="dot d-andamento"></span>Andamento <span class="n">0</span></button><button data-s="finalizado"><span class="dot d-finalizado"></span>Finalizado <span class="n">0</span></button></div><div id="lc"></div></section>
 
@@ -143,14 +149,14 @@ details.nf>form,details.nf>.card{margin-top:8px}
  <div class="sum"><div>Entradas<strong class="in" id="te">0</strong></div><div>Saídas<strong class="out" id="ts">0</strong></div><div>Saldo<strong id="tb">0</strong></div></div>
  <form id="ff" class="card"><div class="row"><select id="ft"><option value="in">Entrada</option><option value="out">Saída</option></select><input id="fv" type="number" step="0.01" min="0" placeholder="Valor" required></div>
  <input id="fd" placeholder="Descrição" required><input id="fdt" type="date" required>
- <button class="p">Lançar</button></form><div id="lf"></div></section>
+ <button class="p" id="fbs">Lançar</button><button type="button" id="fbc" style="display:none">Cancelar</button></form><div id="lf"></div></section>
 <section id="despesas"><form id="fd2" class="card"><div class="row"><input id="dv" type="number" step="0.01" min="0" placeholder="Valor" required><input id="dd" type="date" required></div><input id="ds" placeholder="Descrição" required>
- <label class="mu">Comprovante (opcional): foto ou PDF</label><input id="df" type="file" accept="image/*,application/pdf"><button class="p">Lançar despesa</button></form><div class="sum" style="grid-template-columns:repeat(3,1fr)"><div>Dan<strong id="d1">0</strong></div><div>Matias<strong id="d2">0</strong></div><div>Total<strong id="d3">0</strong></div></div><div id="ld"></div></section>
+ <label class="mu">Comprovante (opcional): foto ou PDF</label><input id="df" type="file" accept="image/*,application/pdf"><button class="p" id="dbs">Lançar despesa</button><button type="button" id="dbc" style="display:none">Cancelar</button></form><div class="sum" style="grid-template-columns:repeat(3,1fr)"><div>Dan<strong id="d1">0</strong></div><div>Matias<strong id="d2">0</strong></div><div>Total<strong id="d3">0</strong></div></div><div id="ld"></div></section>
 
 <section id="afiliados">
  <div class="sum"><div>Total comissões<strong id="at">0</strong></div><div class="k2">A receber<strong id="ar">0</strong></div><div class="k3">Pagas<strong id="apg">0</strong></div></div>
- <details class="nf" id="nfa"><summary>＋ Lançar serviço</summary>
- <form id="fa" class="card"><label class="fl"><span>Afiliado</span><select id="an" required></select></label><input id="as" placeholder="Serviço" required><input id="at2" placeholder="Responsável técnico" required><div class="row"><label class="fl"><span>Prazo</span><input id="ap" type="date"></label><label class="fl"><span>Comissão (R$)</span><input id="ac" type="number" step="0.01" min="0" placeholder="0,00" required></label></div><button class="p">Lançar serviço</button></form></details>
+ <details class="nf" id="nfa"><summary id="afsum">＋ Lançar serviço</summary>
+ <form id="fa" class="card"><label class="fl"><span>Afiliado</span><select id="an" required></select></label><input id="as" placeholder="Serviço" required><input id="at2" placeholder="Responsável técnico" required><label class="fl"><span>Descrição do serviço (opcional)</span><textarea id="ades" rows="3" placeholder="Detalhes do serviço, materiais, cor, observações…"></textarea></label><div class="row"><label class="fl"><span>Prazo — data</span><input id="ap" type="date"></label><label class="fl"><span>Prazo — hora</span><input id="apt" type="time"></label></div><label class="fl"><span>Comissão (R$)</span><input id="ac" type="number" step="0.01" min="0" placeholder="0,00" required></label><button class="p" id="abs">Lançar serviço</button><button type="button" id="abc" style="display:none">Cancelar</button></form></details>
  <div class="chips" id="afc"><button data-s="" class="on">Todos</button><button data-s="rec"><span class="dot d-andamento"></span>A receber</button><button data-s="pag"><span class="dot d-finalizado"></span>Pagas</button></div>
  <select id="afw" style="margin-bottom:6px;display:none"></select>
  <div id="la"></div></section>
@@ -207,7 +213,7 @@ function tileInfo(id,t){
  if(id==='clientes'){const n=V.clientes.filter(x=>x.d.status!=='finalizado').length;return n?n+' em aberto':'Nenhum em aberto'}
  if(id==='operacao'||id==='organizacao'){const n=V.tarefas.filter(x=>x.d.area===id&&x.d.date<=t&&(x.d.dateEnd||x.d.date)>=t&&!x.d.done).length;return n?n+' para hoje':'Livre hoje'}
  if(id==='stock'){const n=V.stock.filter(x=>x.d.min>0&&x.d.qty<=x.d.min).length;return n?'⚠️ '+n+' no mínimo':''}
- if(id==='afiliados'){const r=V.aff.reduce((s,x)=>s+(x.d.pago?0:x.d.comissao||0),0);return r>0?brl(r)+' a receber':'Em dia'}
+ if(id==='afiliados'){const r=V.aff.reduce((s,x)=>s+(x.d.pago?0:x.d.comissao||0),0),rv=V.aff.filter(x=>x.d.etapa==='revisao').length,tx=r>0?brl(r)+' a receber':'Em dia';return rv?tx+' · ⚠️ '+rv+' em revisão':tx}
  if(id==='equipe')return V.equipe.length+' usuário(s)';
  return''}
 function renderDash(){if(!ME)return;const t=td(),tiles=[];
@@ -234,16 +240,22 @@ function logAct(op,c,id,data){try{
  const ex=(V[c]||[]).find(x=>x.id===id),d={...(ex?ex.d:{}),...(data||{})};
  const mod=c==='tarefas'?(d.area==='organizacao'?'organizacao':'operacao'):c==='aff'?'aff':c;
  const nome={clientes:[d.dentist,d.patient].filter(Boolean).join(' · '),tarefas:(d.date?fmtD(d.date).slice(0,5)+' ':'')+(d.time?d.time+' ':'')+(d.title||''),stock:d.name,fin:[d.type,d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),despesas:[d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),aff:d.servico,equipe:d.nome}[c]||'';
- let v=op==='set'?'adicionou':op==='delete'?'excluiu':'atualizou';
- if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de'}
+ let ex2='',v=op==='set'?'adicionou':op==='delete'?'excluiu':'atualizou';
+ if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de';else if(c==='aff'&&'etapa' in data){v=data.etapa==='revisao'?'devolveu para revisão':'marcou como '+({novo:'novo',andamento:'em andamento',concluido:'concluído'}[data.etapa]||data.etapa);if(data.etapa==='revisao'&&data.revisaoMsg)ex2=' — '+data.revisaoMsg.slice(0,120)}}
  if(op==='set'&&(data.comp||data.img))v+=' (com arquivo)';
- window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:''),afEmail:d.afEmail||'',dentistEmail:c==='clientes'?(d.dentistEmail||''):''})}catch(e){}}
-function act(op,c,id,data){logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>console.error(e))}
+ window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:'')+ex2,afEmail:d.afEmail||'',dentistEmail:c==='clientes'?(d.dentistEmail||''):''})}catch(e){}}
+function act(op,c,id,data,warn){logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>{console.error(e);if(warn)alert(e&&e.code==='permission-denied'?'Sem permissão para salvar esta alteração. Avise o Dan ou o Matias.':'Não foi possível salvar a alteração. Tente de novo.')})}
 function item(...k){const c=mk('div','card it');c.append(...k);return c}
 function info(t,s){const d=mk('div');d.append(mk('b',null,t),mk('small',null,s));return d}
 function xbtn(c,id){const b=mk('button','x','✕');b.title='Excluir';b.onclick=()=>{if(confirm('Excluir?'))act('delete',c,id)};return b}
 function bt(txt,fn){const b=mk('button','sm',txt);b.onclick=fn;return b}
 const ic=(txt,fn,cls,title)=>{const b=mk('button','ic'+(cls?' '+cls:''),txt);b.type='button';if(title)b.title=title;b.onclick=fn;return b};
+/* Edição (administradores): reaproveita o formulário de lançamento do próprio módulo */
+const EDT={};
+const fmtTs=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const edData=v=>({...v,editadoPor:ME.nome,editadoTs:Date.now()});
+const edTag=d=>d.editadoPor?mk('small','edt','✎ editado por '+d.editadoPor+(d.editadoTs?' · '+fmtTs(d.editadoTs):'')):null;
+const goTo=el=>{try{el.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}};
 function sw(label,sub,on,fn){const l=mk('label','sw'),i=mk('input'),s=mk('span','sl'),t=mk('span','tx');i.type='checkbox';i.checked=!!on;i.onchange=()=>fn(i.checked);t.append(mk('b',null,label));if(sub)t.append(mk('small',null,sub));l.append(t,i,s);return l}
 
 /* ───────── Clientes: etiquetas coloridas + evolução até a finalização ───────── */
@@ -263,7 +275,7 @@ function rClientes(){const dentista=isDentist();$('#nfc').style.display=dentista
   ST.forEach(([k,n],j)=>{const b=mk('button','stp'+(j<=i?' ok':'')+(j===i?' cur':''));b.type='button';b.disabled=dentista;b.title=dentista?n:'Mover para '+n;b.append(mk('i',null,j<i||(j===i&&i===2)?'✓':j===i?'•':''),mk('span',null,n));if(!dentista)b.onclick=()=>{if(j!==i)act('update','clientes',id,{status:k})};sp.append(b)});
   const ca=mk('div','ca');
   if(dentista){ca.append(tag('Acompanhamento somente leitura','t-neutro'));}
-  else{const nx=ST[i+1];if(nx){const b=mk('button','p','Avançar → '+nx[1]);b.type='button';b.onclick=()=>act('update','clientes',id,{status:nx[0]});ca.append(b)}else ca.append(mk('span','mu','✔ Concluído'));ca.append(bt('👤 Vincular',()=>vincular(id,d)),xbtn('clientes',id));ca.style.flexWrap='wrap'}
+  else{const nx=ST[i+1];if(nx){const b=mk('button','p','Avançar → '+nx[1]);b.type='button';b.onclick=()=>act('update','clientes',id,{status:nx[0]});ca.append(b)}else ca.append(mk('span','mu','✔ Concluído'));ca.append(bt('👤 Vincular',()=>vincular(id,d)));if(isAdm())ca.append(bt('✎ Editar',()=>editCliente(id,d)));ca.append(xbtn('clientes',id));ca.style.flexWrap='wrap'}
   c.append(h,m,sp,ca);return c;}))}
 document.querySelectorAll('#cc button').forEach(b=>b.onclick=()=>{cf=b.dataset.s;document.querySelectorAll('#cc button').forEach(x=>x.classList.toggle('on',x===b));rClientes()});
 $('#cq').oninput=rClientes;
@@ -275,7 +287,14 @@ function vincular(id,d){const ds=view('equipe').filter(x=>x.d.role==='dentista')
  const r=prompt('E-mail do dentista responsável por este serviço (deixe vazio para desvincular):'+lista,d.dentistEmail||'');if(r===null)return;
  const em=normMail(r);if(em&&!okMail(em))return alert('E-mail inválido.');const dr=dentByEmail(em);
  act('update','clientes',id,{dentistEmail:em,dentistaResponsavel:dr?dr.d.nome:''})}
-$('#fc').onsubmit=e=>{e.preventDefault();const em=normMail($('#cDentistEmail').value)||normMail($('#cDentistAssignee').value);if(em&&!okMail(em))return alert('E-mail do dentista inválido.');const dr=dentByEmail(em);act('set','clientes',uid(),{dentist:$('#cd').value.trim(),dentistEmail:em,dentistaResponsavel:dr?dr.d.nome:'',patient:$('#cp').value.trim(),service:$('#cs').value.trim(),price:+$('#cv').value||0,date:$('#cz').value,status:'entrada'});$('#fc').reset();$('#nfc').open=false};
+$('#fc').onsubmit=e=>{e.preventDefault();const em=normMail($('#cDentistEmail').value)||normMail($('#cDentistAssignee').value);if(em&&!okMail(em))return alert('E-mail do dentista inválido.');const dr=dentByEmail(em);const v={dentist:$('#cd').value.trim(),dentistEmail:em,dentistaResponsavel:dr?dr.d.nome:'',patient:$('#cp').value.trim(),service:$('#cs').value.trim(),price:+$('#cv').value||0,date:$('#cz').value};
+ if(EDT.c){const id=EDT.c;if(!V.clientes.some(x=>x.id===id)){endEditCliente();return alert('Este cliente não existe mais.')}act('update','clientes',id,edData(v),1);endEditCliente();return}
+ act('set','clientes',uid(),{...v,status:'entrada'});$('#fc').reset();$('#nfc').open=false};
+function editCliente(id,d){EDT.c=id;$('#cd').value=d.dentist||d.dentistaResponsavel||'';$('#cp').value=d.patient||'';$('#cs').value=d.service||'';$('#cv').value=d.price||'';$('#cz').value=d.date||'';
+ const em=d.dentistEmail||'',sel=$('#cDentistAssignee');sel.value=em;if(sel.value!==em){sel.value='';$('#cDentistEmail').value=em}else $('#cDentistEmail').value='';
+ $('#cbs').textContent='Salvar alterações';$('#cbc').style.display='';$('#cfsum').textContent='✎ Editando cliente';$('#nfc').open=true;$('#fc').style.borderColor='var(--ac)';goTo($('#nfc'))}
+function endEditCliente(){EDT.c=null;$('#fc').reset();$('#cbs').textContent='Adicionar cliente';$('#cbc').style.display='none';$('#cfsum').textContent='＋ Novo cliente';$('#nfc').open=false;$('#fc').style.borderColor=''}
+$('#cbc').onclick=endEditCliente;
 
 /* ───────── Agenda Lab (id interno "operacao") e Organização: mesma agenda detalhada ───────── */
 function parseLines(txt){return txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
@@ -365,8 +384,13 @@ function rFin(){const box=$('#lf'),a=view('fin').sort((x,y)=>y.d.date.localeComp
  a.forEach(({d})=>{d.type==='in'?e+=d.value:o+=d.value});
  $('#te').textContent=brl(e);$('#ts').textContent=brl(o);$('#tb').textContent=brl(e-o);
  if(!a.length)return empty(box,'Nenhum lançamento');
- box.replaceChildren(...a.map(({id,d})=>{const l=mk('div');l.append(mk('b',d.type==='in'?'in':'out',(d.type==='in'?'+ ':'− ')+brl(d.value)),mk('small',null,d.desc+' · '+fmtD(d.date)));return item(l,xbtn('fin',id))}))}
-$('#ff').onsubmit=e=>{e.preventDefault();act('set','fin',uid(),{type:$('#ft').value,value:+$('#fv').value,desc:$('#fd').value.trim(),date:$('#fdt').value});$('#fv').value='';$('#fd').value=''};
+ box.replaceChildren(...a.map(({id,d})=>{const l=mk('div');l.append(mk('b',d.type==='in'?'in':'out',(d.type==='in'?'+ ':'− ')+brl(d.value)),mk('small',null,d.desc+' · '+fmtD(d.date)));const et=edTag(d);if(et)l.append(et);return item(l,...(isAdm()?[ic('✎',()=>editFin(id,d),'','Editar')]:[]),xbtn('fin',id))}))}
+$('#ff').onsubmit=e=>{e.preventDefault();const v={type:$('#ft').value,value:+$('#fv').value,desc:$('#fd').value.trim(),date:$('#fdt').value};
+ if(EDT.f){const id=EDT.f;if(!V.fin.some(x=>x.id===id)){endEditFin();return alert('Este lançamento não existe mais.')}act('update','fin',id,edData(v),1);endEditFin();return}
+ act('set','fin',uid(),v);$('#fv').value='';$('#fd').value=''};
+function editFin(id,d){EDT.f=id;$('#ft').value=d.type;$('#fv').value=d.value;$('#fd').value=d.desc||'';$('#fdt').value=d.date||td();$('#fbs').textContent='Salvar alterações';$('#fbc').style.display='';$('#ff').style.borderColor='var(--ac)';goTo($('#ff'))}
+function endEditFin(){EDT.f=null;$('#ft').value='in';$('#fv').value='';$('#fd').value='';$('#fdt').value=td();$('#fbs').textContent='Lançar';$('#fbc').style.display='none';$('#ff').style.borderColor=''}
+$('#fbc').onclick=endEditFin;
 function render(){if(!ME)return;refreshDentistAssignees();rClientes();rTarefas();rStock();rFin();rDesp();rAff();rEq();renderDash()}
 
 /* ───────── Backup ───────── */
@@ -376,7 +400,7 @@ $('#ex').onclick=async()=>{const s=td(),mkf=(n,t)=>new File([t],n+'-'+s+'.csv',{
  mkf('tarefas',csv(['Área','Título','Descrição','Data início','Data término','Início','Fim','Prioridade','Cliente','Feito'],view('tarefas').map(({d})=>[d.area==='operacao'?'Agenda Lab':'Organização',d.title,d.desc||'',fmtD(d.date),fmtD(d.dateEnd||d.date),d.time||'',d.timeEnd||'',d.prio||'normal',d.cliente||'',d.done?'sim':'não']))),
  mkf('estoque',csv(['Item','Quantidade','Mínimo'],view('stock').map(({d})=>[d.name,d.qty,d.min||0]))),
  mkf('financeiro',csv(['Tipo','Valor','Descrição','Data'],view('fin').map(({d})=>[d.type==='in'?'Entrada':'Saída',num(d.value),d.desc,fmtD(d.date)]))),
- mkf('afiliados',csv(['Afiliado','Serviço','Técnico','Prazo','Comissão','Situação'],view('aff').map(({d})=>[d.afNome,d.servico,d.tecnico,fmtD(d.prazo),num(d.comissao),d.pago?'paga':'a receber'])))];
+ mkf('afiliados',csv(['Afiliado','Serviço','Técnico','Prazo','Comissão','Situação','Hora do prazo','Descrição','Andamento'],view('aff').map(({d})=>[d.afNome,d.servico,d.tecnico,fmtD(d.prazo),num(d.comissao),d.pago?'paga':'a receber',d.prazoHora||'',d.descricao||'',({novo:'novo',andamento:'em andamento',concluido:'concluído',revisao:'em revisão'})[d.etapa||'novo']||''])))];
  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'Backup Nexi'});return}catch(e){if(e.name==='AbortError')return}}
  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()})};
 
@@ -388,29 +412,48 @@ function rDesp(){const box=$('#ld'),a=view('despesas').sort((x,y)=>y.d.date.loca
  $('#d1').textContent=brl(t.Dan);$('#d2').textContent=brl(t.Matias);$('#d3').textContent=brl(t.Dan+t.Matias);
  if(!a.length)return empty(box,'Nenhuma despesa');
  box.replaceChildren(...a.map(({id,d})=>{const l=mk('div');l.append(mk('b','out','− '+brl(d.value)),mk('small',null,d.desc+' · '+fmtD(d.date)+' · por '+d.por));
-  const k=[];if(d.comp)k.push(bt('📎',()=>openComp(d.comp)));if(d.porEmail===ME.email)k.push(xbtn('despesas',id));return item(l,...k)}))}
+  const et=edTag(d);if(et)l.append(et);const k=[];if(d.comp)k.push(bt('📎',()=>openComp(d.comp)));if(isAdm())k.push(ic('✎',()=>editDesp(id,d),'','Editar'));if(d.porEmail===ME.email)k.push(xbtn('despesas',id));return item(l,...k)}))}
 $('#fd2').onsubmit=async e=>{e.preventDefault();let comp='';const f=$('#df').files[0];
  if(f)try{comp=await fileData(f)}catch(x){return alert(x.message||'Não foi possível ler o comprovante.')}
+ if(EDT.d){const id=EDT.d;if(!V.despesas.some(x=>x.id===id)){endEditDesp();return alert('Esta despesa não existe mais.')}
+  const v={value:+$('#dv').value,desc:$('#ds').value.trim(),date:$('#dd').value};if(comp)v.comp=comp;act('update','despesas',id,edData(v),1);endEditDesp();return}
  act('set','despesas',uid(),{value:+$('#dv').value,desc:$('#ds').value.trim(),date:$('#dd').value,comp});$('#dv').value='';$('#ds').value='';$('#df').value=''};
+function editDesp(id,d){EDT.d=id;$('#dv').value=d.value;$('#dd').value=d.date||td();$('#ds').value=d.desc||'';$('#df').value='';$('#dbs').textContent='Salvar alterações';$('#dbc').style.display='';$('#fd2').style.borderColor='var(--ac)';goTo($('#fd2'))}
+function endEditDesp(){EDT.d=null;$('#dv').value='';$('#ds').value='';$('#df').value='';$('#dd').value=td();$('#dbs').textContent='Lançar despesa';$('#dbc').style.display='none';$('#fd2').style.borderColor=''}
+$('#dbc').onclick=endEditDesp;
 
 /* ───────── Afiliados: painel por afiliado, com situação colorida ───────── */
-let af={s:'',w:''};
+let af={s:'',w:''},AFE=null;
+const ETP={novo:['⏳ Novo','t-neutro'],andamento:['🔧 Em andamento','t-entrada'],concluido:['✔ Concluído','t-finalizado'],revisao:['↩ Em revisão','t-alerta']};
+function ensureOwnerOpt(sel){if(!AFE)return;const x=V.aff.find(y=>y.id===AFE);if(x&&x.d.afEmail&&![...sel.options].some(o=>o.value===x.d.afEmail)){const o=mk('option',null,(x.d.afNome||x.d.afEmail)+' (inativo)');o.value=x.d.afEmail;sel.append(o)}}
+function afTags(d,et){const g=mk('div','tgs'),t=ETP[et]||ETP.novo;g.append(tag(t[0],t[1]));
+ if((et==='andamento'||et==='concluido')&&d.etapaTs)g.append(mk('span','mu',fmtTs(d.etapaTs)));
+ if(d.revisoes>0&&et!=='revisao')g.append(tag('↩ '+d.revisoes+'× revisão','t-neutro'));return g}
+function afRev(d){const b=mk('div','rv');b.append(mk('b',null,'↩ '+(d.revisaoPor||'Administrador')+' devolveu para revisão'+(d.revisaoTs?' · '+fmtTs(d.revisaoTs):'')));if(d.revisaoMsg)b.append(mk('span',null,d.revisaoMsg));return b}
+function afBtns(id,d,adm,et){const g=mk('div','eb');
+ if(adm){if(d.pago||et==='revisao')return null;g.append(bt('↩ Devolver para revisão',()=>devolverAff(id,d)));return g}
+ [['andamento','🔧 Em andamento','ea'],['concluido','✔ Concluído','ec']].forEach(([k,n,cl])=>{const b=mk('button',cl+(et===k?' on':''),n);b.type='button';b.disabled=!!d.pago;b.setAttribute('aria-pressed',et===k?'true':'false');b.onclick=()=>{if(et!==k)act('update','aff',id,{etapa:k,etapaTs:Date.now()},1)};g.append(b)});return g}
+function devolverAff(id,d){const r=prompt('O que precisa ser revisado ou corrigido? (opcional — o afiliado verá este texto)','');if(r===null)return;
+ act('update','aff',id,{etapa:'revisao',etapaTs:Date.now(),revisaoMsg:r.trim(),revisaoPor:ME.nome,revisaoTs:Date.now(),revisoes:(d.revisoes||0)+1},1)}
+function editAff(id,d){AFE=id;const sel=$('#an');ensureOwnerOpt(sel);sel.value=d.afEmail;$('#as').value=d.servico||'';$('#at2').value=d.tecnico||'';$('#ades').value=d.descricao||'';$('#ap').value=d.prazo||'';$('#apt').value=d.prazoHora||'';$('#ac').value=d.comissao!=null?d.comissao:'';
+ $('#abs').textContent='Salvar alterações';$('#abc').style.display='';$('#afsum').textContent='✎ Editando serviço';$('#nfa').open=true;$('#fa').style.borderColor='var(--ac)';goTo($('#nfa'))}
+function endEditAff(){AFE=null;['#as','#at2','#ades','#ap','#apt','#ac'].forEach(k=>$(k).value='');$('#abs').textContent='Lançar serviço';$('#abc').style.display='none';$('#afsum').textContent='＋ Lançar serviço';$('#nfa').open=false;$('#fa').style.borderColor='';rAff()}
 const afs=()=>view('equipe').filter(x=>x.d.ativo&&effMods(x.d).afiliados===true);
 function rAff(){const adm=isAdm();
  $('#nfa').style.display=adm?'':'none';
- if(adm){const sel=$('#an'),v=sel.value;sel.replaceChildren(...afs().map(({d})=>{const o=mk('option',null,d.nome);o.value=d.email;return o}));if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;
+ if(adm){const sel=$('#an'),v=sel.value;sel.replaceChildren(...afs().map(({d})=>{const o=mk('option',null,d.nome);o.value=d.email;return o}));ensureOwnerOpt(sel);if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;
   const fw=$('#afw'),w=af.w;fw.replaceChildren(...[['','Todos os afiliados'],...afs().map(({d})=>[d.email,d.nome])].map(([v2,n])=>{const o=mk('option',null,n);o.value=v2;return o}));fw.value=w;if(fw.value!==w)af.w=fw.value;fw.style.display=afs().length>1?'':'none'}
  else $('#afw').style.display='none';
- const base=view('aff').filter(x=>!af.w||x.d.afEmail===af.w).sort((x,y)=>(x.d.prazo||'9').localeCompare(y.d.prazo||'9'));
+ const base=view('aff').filter(x=>!af.w||x.d.afEmail===af.w).sort((x,y)=>((x.d.prazo||'9')+(x.d.prazoHora||'')).localeCompare((y.d.prazo||'9')+(y.d.prazoHora||'')));
  let tot=0,rec=0;base.forEach(({d})=>{tot+=d.comissao||0;if(!d.pago)rec+=d.comissao||0});
  $('#at').textContent=brl(tot);$('#ar').textContent=brl(rec);$('#apg').textContent=brl(tot-rec);
  const a=base.filter(x=>!af.s||(af.s==='pag')===!!x.d.pago),box=$('#la');
  if(!a.length)return empty(box,base.length?'Nada nesta situação':'Nenhum serviço');
- const card=({id,d})=>{const s=d.pago?'pag':'rec',c=mk('div','card af s-'+s),h=mk('div','ch'),l=mk('div'),ca=mk('div','ca');
-  l.append(mk('b',null,d.servico),mk('small',null,'Técnico: '+d.tecnico+(d.prazo?' · prazo '+fmtD(d.prazo):'')));h.append(l,tag(d.pago?'Paga':'A receber',d.pago?'t-finalizado':'t-andamento'));
-  const k=mk('div');k.append(mk('span','amt',brl(d.comissao)),mk('small','mu','lançado por '+(d.por||'—')));
-  ca.append(k);if(adm){const r=mk('div');r.style.cssText='display:flex;gap:6px;align-items:center';const b=mk('button',d.pago?'sm':'p',d.pago?'↩ Reabrir':'💲 Marcar paga');b.type='button';if(!d.pago)b.style.cssText='width:auto;padding:8px 12px';b.onclick=()=>act('update','aff',id,{pago:!d.pago});r.append(b,xbtn('aff',id));ca.append(r)}
-  c.append(h,ca);return c};
+ const card=({id,d})=>{const s=d.pago?'pag':'rec',c=mk('div','card af s-'+s),h=mk('div','ch'),l=mk('div'),ca=mk('div','ca'),et=d.etapa||'novo';
+  l.append(mk('b',null,d.servico),mk('small',null,'Técnico: '+d.tecnico+(d.prazo?' · prazo '+fmtD(d.prazo)+(d.prazoHora?' às '+d.prazoHora:''):'')));h.append(l,tag(d.pago?'Paga':'A receber',d.pago?'t-finalizado':'t-andamento'));
+  const k=mk('div');k.append(mk('span','amt',brl(d.comissao)),mk('small','mu','lançado por '+(d.por||'—')+(adm&&d.editadoPor?' · editado por '+d.editadoPor:'')));
+  ca.append(k);if(adm){const r=mk('div');r.style.cssText='display:flex;gap:6px;align-items:center';const b=mk('button',d.pago?'sm':'p',d.pago?'↩ Reabrir':'💲 Marcar paga');b.type='button';if(!d.pago)b.style.cssText='width:auto;padding:8px 12px';b.onclick=()=>act('update','aff',id,{pago:!d.pago});r.append(b,ic('✎',()=>editAff(id,d),'','Editar'),xbtn('aff',id));ca.append(r)}
+  c.append(h);if(d.descricao)c.append(mk('p','ad',d.descricao));c.append(afTags(d,et));if(et==='revisao')c.append(afRev(d));c.append(ca);const eb=afBtns(id,d,adm,et);if(eb)c.append(eb);return c};
  if(!adm)return box.replaceChildren(...a.map(card));
  const g={};a.forEach(x=>{(g[x.d.afEmail]=g[x.d.afEmail]||[]).push(x)});
  box.replaceChildren(...Object.keys(g).sort((x,y)=>(g[x][0].d.afNome||'').localeCompare(g[y][0].d.afNome||'')).flatMap(k=>{
@@ -419,8 +462,14 @@ function rAff(){const adm=isAdm();
   return[h,...it.map(card)]}))}
 document.querySelectorAll('#afc button').forEach(b=>b.onclick=()=>{af.s=b.dataset.s;document.querySelectorAll('#afc button').forEach(x=>x.classList.toggle('on',x===b));rAff()});
 $('#afw').onchange=()=>{af.w=$('#afw').value;rAff()};
-$('#fa').onsubmit=e=>{e.preventDefault();const em=$('#an').value,x=afs().find(y=>y.d.email===em);if(!x)return alert('Cadastre um afiliado na aba Equipe.');
- act('set','aff',uid(),{afEmail:em,afNome:x.d.nome,servico:$('#as').value.trim(),tecnico:$('#at2').value.trim(),prazo:$('#ap').value,comissao:+$('#ac').value,pago:false});$('#as').value='';$('#at2').value='';$('#ac').value='';$('#nfa').open=false};
+$('#fa').onsubmit=e=>{e.preventDefault();const em=$('#an').value,x=afs().find(y=>y.d.email===em),old=AFE&&V.aff.find(y=>y.id===AFE);
+ if(AFE&&!old){endEditAff();return alert('Este serviço não existe mais.')}
+ const nome=x?x.d.nome:(old&&old.d.afEmail===em?old.d.afNome:'');if(!nome)return alert('Cadastre um afiliado na aba Equipe.');
+ if($('#apt').value&&!$('#ap').value)return alert('Para definir a hora do prazo, informe também a data.');
+ const v={afEmail:em,afNome:nome,servico:$('#as').value.trim(),tecnico:$('#at2').value.trim(),prazo:$('#ap').value,prazoHora:$('#ap').value?$('#apt').value:'',descricao:$('#ades').value.trim(),comissao:+$('#ac').value};
+ if(AFE){act('update','aff',AFE,edData(v),1);endEditAff();return}
+ act('set','aff',uid(),{...v,pago:false});$('#as').value='';$('#at2').value='';$('#ac').value='';$('#ades').value='';$('#apt').value='';$('#nfa').open=false};
+$('#abc').onclick=endEditAff;
 
 /* ───────── Equipe: cadastro + chaves liga/desliga por recurso ───────── */
 let NU={...LIB_DEFAULT};
