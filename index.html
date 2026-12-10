@@ -124,6 +124,13 @@ details.nf>form,details.nf>.card{margin-top:8px}
 .eb button.on{border-color:transparent;color:var(--on)}.eb button.ea.on{background:var(--c2)}.eb button.ec.on{background:var(--c3)}.eb button:disabled{opacity:.5}
 .rv{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--c4b);color:var(--c4);font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.rv b,.rv span{display:block}
 .edt{display:block;font-size:11px;color:var(--mu);margin-top:4px}
+
+/* Arquivos do caso (link Exocad + HTML pelo WhatsApp) */
+.arq{margin-top:10px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.arq>*{margin:8px 0 0}.arq>summary{margin:0;font-weight:600;font-size:13px;cursor:pointer}
+.arqt{display:block;font-size:13px}
+.lk{display:block;flex:1;text-align:center;text-decoration:none;font-weight:600;padding:9px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+.ajuda{font-size:12px;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body>
 <header><div class="lg"><img src="logo.png" alt="Nexi Digital"><h1>Nexi Digital<small>Gestão do laboratório</small></h1></div><div style="text-align:right"><span id="st">conectando…</span> <span class="mu" id="me"></span><br><button id="so" class="sm" style="margin-top:4px;display:none">Sair</button> <button id="ex" class="sm" style="margin-top:4px">⬇ Backup</button></div></header>
 <form id="lg" class="card" style="display:none;margin:16px 12px"><b>Entrar</b><input id="le" type="email" placeholder="E-mail" autocomplete="username" required><input id="lp" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="fg" class="lk">Esqueci a senha</button></form>
@@ -158,6 +165,7 @@ details.nf>form,details.nf>.card{margin-top:8px}
  <details class="nf" id="nfa"><summary id="afsum">＋ Lançar serviço</summary>
  <form id="fa" class="card"><label class="fl"><span>Afiliado</span><select id="an" required></select></label><input id="as" placeholder="Serviço" required><input id="at2" placeholder="Responsável técnico" required><label class="fl"><span>Descrição do serviço (opcional)</span><textarea id="ades" rows="3" placeholder="Detalhes do serviço, materiais, cor, observações…"></textarea></label><div class="row"><label class="fl"><span>Prazo — data</span><input id="ap" type="date"></label><label class="fl"><span>Prazo — hora</span><input id="apt" type="time"></label></div><label class="fl"><span>Comissão (R$)</span><input id="ac" type="number" step="0.01" min="0" placeholder="0,00" required></label><button class="p" id="abs">Lançar serviço</button><button type="button" id="abc" style="display:none">Cancelar</button></form></details>
  <div class="chips" id="afc"><button data-s="" class="on">Todos</button><button data-s="rec"><span class="dot d-andamento"></span>A receber</button><button data-s="pag"><span class="dot d-finalizado"></span>Pagas</button></div>
+ <div class="chips" id="afe"></div>
  <select id="afw" style="margin-bottom:6px;display:none"></select>
  <div id="la"></div></section>
 
@@ -213,7 +221,7 @@ function tileInfo(id,t){
  if(id==='clientes'){const n=V.clientes.filter(x=>x.d.status!=='finalizado').length;return n?n+' em aberto':'Nenhum em aberto'}
  if(id==='operacao'||id==='organizacao'){const n=V.tarefas.filter(x=>x.d.area===id&&x.d.date<=t&&(x.d.dateEnd||x.d.date)>=t&&!x.d.done).length;return n?n+' para hoje':'Livre hoje'}
  if(id==='stock'){const n=V.stock.filter(x=>x.d.min>0&&x.d.qty<=x.d.min).length;return n?'⚠️ '+n+' no mínimo':''}
- if(id==='afiliados'){const r=V.aff.reduce((s,x)=>s+(x.d.pago?0:x.d.comissao||0),0),rv=V.aff.filter(x=>x.d.etapa==='revisao').length,tx=r>0?brl(r)+' a receber':'Em dia';return rv?tx+' · ⚠️ '+rv+' em revisão':tx}
+ if(id==='afiliados'){const r=V.aff.reduce((s,x)=>s+(x.d.pago?0:x.d.comissao||0),0),rv=V.aff.filter(x=>x.d.etapa==='revisao').length,an=V.aff.filter(x=>x.d.etapa==='andamento'&&!x.d.pago).length,co=V.aff.filter(x=>x.d.etapa==='concluido'&&!x.d.pago).length,tx=r>0?brl(r)+' a receber':'Em dia';return tx+(isAdm()?(an?' · 🔧 '+an+' em andamento':'')+(co?' · ✔ '+co+' concluído(s)':''):'')+(rv?' · ⚠️ '+rv+' em revisão':'')}
  if(id==='equipe')return V.equipe.length+' usuário(s)';
  return''}
 function renderDash(){if(!ME)return;const t=td(),tiles=[];
@@ -241,10 +249,10 @@ function logAct(op,c,id,data){try{
  const mod=c==='tarefas'?(d.area==='organizacao'?'organizacao':'operacao'):c==='aff'?'aff':c;
  const nome={clientes:[d.dentist,d.patient].filter(Boolean).join(' · '),tarefas:(d.date?fmtD(d.date).slice(0,5)+' ':'')+(d.time?d.time+' ':'')+(d.title||''),stock:d.name,fin:[d.type,d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),despesas:[d.value!=null?brl(d.value):'',d.desc].filter(Boolean).join(' '),aff:d.servico,equipe:d.nome}[c]||'';
  let ex2='',v=op==='set'?'adicionou':op==='delete'?'excluiu':'atualizou';
- if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de';else if(c==='aff'&&'etapa' in data){v=data.etapa==='revisao'?'devolveu para revisão':'marcou como '+({novo:'novo',andamento:'em andamento',concluido:'concluído'}[data.etapa]||data.etapa);if(data.etapa==='revisao'&&data.revisaoMsg)ex2=' — '+data.revisaoMsg.slice(0,120)}}
+ if(op==='update'&&data){if(data.status)v='moveu para '+(STN[data.status]||data.status);else if(data.img)v='atualizou a foto de';else if('done' in data)v=data.done?'concluiu':'reabriu';else if('pago' in data)v=data.pago?'marcou como paga a comissão de':'reabriu a comissão de';else if(c==='aff'&&'etapa' in data){v=data.etapa==='revisao'?'devolveu para revisão':'marcou como '+({novo:'novo',andamento:'em andamento',concluido:'concluído'}[data.etapa]||data.etapa);if(data.etapa==='revisao'&&data.revisaoMsg)ex2=' — '+data.revisaoMsg.slice(0,120)}else if(c==='aff'&&'linkExocad' in data)v=data.linkExocad?'enviou o link do projeto Exocad de':'removeu o link do projeto Exocad de';else if(c==='aff'&&'htmlEnv' in data)v=data.htmlEnv?'marcou o HTML como enviado (WhatsApp) de':'desmarcou o envio do HTML de'}
  if(op==='set'&&(data.comp||data.img))v+=' (com arquivo)';
  window.nexiNotify&&nexiNotify({mod,titulo:MN[mod]||c,texto:ME.nome+' '+v+(nome?': '+nome:'')+ex2,afEmail:d.afEmail||'',dentistEmail:c==='clientes'?(d.dentistEmail||''):''})}catch(e){}}
-function act(op,c,id,data,warn){logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).catch(e=>{console.error(e);if(warn)alert(e&&e.code==='permission-denied'?'Sem permissão para salvar esta alteração. Avise o Dan ou o Matias.':'Não foi possível salvar a alteração. Tente de novo.')})}
+function act(op,c,id,data,warn){if(!warn)logAct(op,c,id,data);const r=col(c).doc(id);if(op==='set')data={...data,por:ME.nome,porEmail:ME.email,ts:Date.now()};(op==='set'?r.set(data):op==='update'?r.update(data):r.delete()).then(()=>{if(warn)logAct(op,c,id,data)}).catch(e=>{console.error(e);if(warn)alert(e&&e.code==='permission-denied'?'Sem permissão para salvar esta alteração. Avise o Dan ou o Matias.':'Não foi possível salvar a alteração. Tente de novo.')})}
 function item(...k){const c=mk('div','card it');c.append(...k);return c}
 function info(t,s){const d=mk('div');d.append(mk('b',null,t),mk('small',null,s));return d}
 function xbtn(c,id){const b=mk('button','x','✕');b.title='Excluir';b.onclick=()=>{if(confirm('Excluir?'))act('delete',c,id)};return b}
@@ -400,7 +408,7 @@ $('#ex').onclick=async()=>{const s=td(),mkf=(n,t)=>new File([t],n+'-'+s+'.csv',{
  mkf('tarefas',csv(['Área','Título','Descrição','Data início','Data término','Início','Fim','Prioridade','Cliente','Feito'],view('tarefas').map(({d})=>[d.area==='operacao'?'Agenda Lab':'Organização',d.title,d.desc||'',fmtD(d.date),fmtD(d.dateEnd||d.date),d.time||'',d.timeEnd||'',d.prio||'normal',d.cliente||'',d.done?'sim':'não']))),
  mkf('estoque',csv(['Item','Quantidade','Mínimo'],view('stock').map(({d})=>[d.name,d.qty,d.min||0]))),
  mkf('financeiro',csv(['Tipo','Valor','Descrição','Data'],view('fin').map(({d})=>[d.type==='in'?'Entrada':'Saída',num(d.value),d.desc,fmtD(d.date)]))),
- mkf('afiliados',csv(['Afiliado','Serviço','Técnico','Prazo','Comissão','Situação','Hora do prazo','Descrição','Andamento'],view('aff').map(({d})=>[d.afNome,d.servico,d.tecnico,fmtD(d.prazo),num(d.comissao),d.pago?'paga':'a receber',d.prazoHora||'',d.descricao||'',({novo:'novo',andamento:'em andamento',concluido:'concluído',revisao:'em revisão'})[d.etapa||'novo']||''])))];
+ mkf('afiliados',csv(['Afiliado','Serviço','Técnico','Prazo','Comissão','Situação','Hora do prazo','Descrição','Andamento','Link Exocad','HTML enviado'],view('aff').map(({d})=>[d.afNome,d.servico,d.tecnico,fmtD(d.prazo),num(d.comissao),d.pago?'paga':'a receber',d.prazoHora||'',d.descricao||'',({novo:'novo',andamento:'em andamento',concluido:'concluído',revisao:'em revisão'})[d.etapa||'novo']||'',d.linkExocad||'',d.htmlEnv?'sim':'não'])))];
  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'Backup Nexi'});return}catch(e){if(e.name==='AbortError')return}}
  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()})};
 
@@ -423,7 +431,7 @@ function endEditDesp(){EDT.d=null;$('#dv').value='';$('#ds').value='';$('#df').v
 $('#dbc').onclick=endEditDesp;
 
 /* ───────── Afiliados: painel por afiliado, com situação colorida ───────── */
-let af={s:'',w:''},AFE=null;
+let af={s:'',w:'',e:''},AFE=null;
 const ETP={novo:['⏳ Novo','t-neutro'],andamento:['🔧 Em andamento','t-entrada'],concluido:['✔ Concluído','t-finalizado'],revisao:['↩ Em revisão','t-alerta']};
 function ensureOwnerOpt(sel){if(!AFE)return;const x=V.aff.find(y=>y.id===AFE);if(x&&x.d.afEmail&&![...sel.options].some(o=>o.value===x.d.afEmail)){const o=mk('option',null,(x.d.afNome||x.d.afEmail)+' (inativo)');o.value=x.d.afEmail;sel.append(o)}}
 function afTags(d,et){const g=mk('div','tgs'),t=ETP[et]||ETP.novo;g.append(tag(t[0],t[1]));
@@ -433,6 +441,20 @@ function afRev(d){const b=mk('div','rv');b.append(mk('b',null,'↩ '+(d.revisaoP
 function afBtns(id,d,adm,et){const g=mk('div','eb');
  if(adm){if(d.pago||et==='revisao')return null;g.append(bt('↩ Devolver para revisão',()=>devolverAff(id,d)));return g}
  [['andamento','🔧 Em andamento','ea'],['concluido','✔ Concluído','ec']].forEach(([k,n,cl])=>{const b=mk('button',cl+(et===k?' on':''),n);b.type='button';b.disabled=!!d.pago;b.setAttribute('aria-pressed',et===k?'true':'false');b.onclick=()=>{if(et!==k)act('update','aff',id,{etapa:k,etapaTs:Date.now()},1)};g.append(b)});return g}
+const AFD={},DRV=/^https:\/\/(drive|docs)\.google\.com\/\S+$/i,WA=[['Dan','5561999594136'],['Matias','5561999927658']];
+const AJ='Como enviar o projeto Exocad:\n1. No Drive, toque nos 3 pontinhos do arquivo ou da pasta e escolha Compartilhar.\n2. Em Adicionar pessoas, digite nexidigital.inc@gmail.com e escolha a permissão Editor. Assim o Dan e o Matias podem ver, editar, alterar e baixar.\n3. Em Acesso geral, mantenha Restrito. Não use “Qualquer pessoa com o link”, pois são dados de paciente.\n4. Toque em Copiar link, cole no campo acima e toque em Salvar link.\nO Dan e o Matias abrem pelo botão “Abrir projeto Exocad”, logados no Google com o e-mail da Nexi. Se aparecer “Solicitar acesso”, o compartilhamento com esse e-mail ainda não foi feito. Não apague o arquivo do seu Drive depois de enviar. Em projetos grandes, espere terminar o envio ao Drive antes de copiar o link.';
+function lnk(t,u){const a=mk('a','lk',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}
+function afFiles(id,d,adm){const ed=adm||!d.pago,st=AFD[id]||(AFD[id]={}),w=mk('details','arq');
+ w.append(mk('summary',null,'📎 Arquivos do caso · Exocad '+(d.linkExocad?'✔':'—')+' · HTML '+(d.htmlEnv?'✔':'—')));
+ w.append(mk('b','arqt','Projeto Exocad (link do Drive)'));
+ if(d.linkExocad){const g=mk('div','eb');g.append(lnk('📂 Abrir projeto Exocad',d.linkExocad));w.append(g,mk('small','mu','enviado por '+(d.linkPor||'—')+(d.linkTs?' · '+fmtTs(d.linkTs):'')))}
+ if(ed){const i=mk('input');i.type='url';i.placeholder='https://drive.google.com/…';i.value=st.l!==undefined?st.l:(d.linkExocad||'');i.oninput=()=>{st.l=i.value};
+  const b=mk('button','p','Salvar link');b.type='button';b.onclick=()=>{const u=i.value.trim();if(u&&(!DRV.test(u)||u.length>500))return alert('O link precisa ser do Google Drive (drive.google.com ou docs.google.com).');if(u===(d.linkExocad||''))return alert('Nenhuma alteração no link.');delete st.l;act('update','aff',id,{linkExocad:u,linkTs:Date.now(),linkPor:ME.nome},1)};
+  w.append(i,b,mk('p','ajuda',AJ))}
+ w.append(mk('b','arqt','HTML (enviado pelo WhatsApp)'),mk('small','mu',d.htmlEnv?'✔ Marcado como enviado por '+(d.htmlPor||'—')+(d.htmlTs?' · '+fmtTs(d.htmlTs):''):'Pendente: ainda não foi enviado.'));
+ if(ed){if(!adm&&!d.htmlEnv){const g=mk('div','eb');WA.forEach(([n,t])=>g.append(lnk('📲 Enviar ao '+n,'https://wa.me/'+t+'?text='+encodeURIComponent('Olá, '+n+'! Segue o HTML do serviço: '+d.servico+' ('+(d.afNome||'')+(d.tecnico?' · técnico '+d.tecnico:'')+').'))));w.append(g,mk('small','mu','Toque em um dos botões, anexe o HTML na conversa do WhatsApp, envie e volte aqui para marcar como enviado.'))}
+  const b=mk('button',d.htmlEnv?'sm':'p',d.htmlEnv?'↩ Desmarcar envio':'✔ Marcar como enviado');b.type='button';b.onclick=()=>act('update','aff',id,{htmlEnv:!d.htmlEnv,htmlTs:Date.now(),htmlPor:ME.nome},1);w.append(b)}
+ w.open=!!st.open;w.ontoggle=()=>{st.open=w.open};return w}
 function devolverAff(id,d){const r=prompt('O que precisa ser revisado ou corrigido? (opcional — o afiliado verá este texto)','');if(r===null)return;
  act('update','aff',id,{etapa:'revisao',etapaTs:Date.now(),revisaoMsg:r.trim(),revisaoPor:ME.nome,revisaoTs:Date.now(),revisoes:(d.revisoes||0)+1},1)}
 function editAff(id,d){AFE=id;const sel=$('#an');ensureOwnerOpt(sel);sel.value=d.afEmail;$('#as').value=d.servico||'';$('#at2').value=d.tecnico||'';$('#ades').value=d.descricao||'';$('#ap').value=d.prazo||'';$('#apt').value=d.prazoHora||'';$('#ac').value=d.comissao!=null?d.comissao:'';
@@ -447,13 +469,15 @@ function rAff(){const adm=isAdm();
  const base=view('aff').filter(x=>!af.w||x.d.afEmail===af.w).sort((x,y)=>((x.d.prazo||'9')+(x.d.prazoHora||'')).localeCompare((y.d.prazo||'9')+(y.d.prazoHora||'')));
  let tot=0,rec=0;base.forEach(({d})=>{tot+=d.comissao||0;if(!d.pago)rec+=d.comissao||0});
  $('#at').textContent=brl(tot);$('#ar').textContent=brl(rec);$('#apg').textContent=brl(tot-rec);
- const a=base.filter(x=>!af.s||(af.s==='pag')===!!x.d.pago),box=$('#la');
+ const cnt={};base.forEach(({d})=>{const k=d.etapa||'novo';cnt[k]=(cnt[k]||0)+1});
+ $('#afe').replaceChildren(...[['','Andamento: todos'],['novo','⏳ Novo'],['andamento','🔧 Em andamento'],['concluido','✔ Concluído'],['revisao','↩ Em revisão']].map(([k,n])=>{const b=mk('button',k===af.e?'on':'',k?n+' ('+(cnt[k]||0)+')':n);b.type='button';b.onclick=()=>{af.e=k;rAff()};return b}));
+ const a=base.filter(x=>(!af.s||(af.s==='pag')===!!x.d.pago)&&(!af.e||(x.d.etapa||'novo')===af.e)),box=$('#la');
  if(!a.length)return empty(box,base.length?'Nada nesta situação':'Nenhum serviço');
  const card=({id,d})=>{const s=d.pago?'pag':'rec',c=mk('div','card af s-'+s),h=mk('div','ch'),l=mk('div'),ca=mk('div','ca'),et=d.etapa||'novo';
   l.append(mk('b',null,d.servico),mk('small',null,'Técnico: '+d.tecnico+(d.prazo?' · prazo '+fmtD(d.prazo)+(d.prazoHora?' às '+d.prazoHora:''):'')));h.append(l,tag(d.pago?'Paga':'A receber',d.pago?'t-finalizado':'t-andamento'));
   const k=mk('div');k.append(mk('span','amt',brl(d.comissao)),mk('small','mu','lançado por '+(d.por||'—')+(adm&&d.editadoPor?' · editado por '+d.editadoPor:'')));
   ca.append(k);if(adm){const r=mk('div');r.style.cssText='display:flex;gap:6px;align-items:center';const b=mk('button',d.pago?'sm':'p',d.pago?'↩ Reabrir':'💲 Marcar paga');b.type='button';if(!d.pago)b.style.cssText='width:auto;padding:8px 12px';b.onclick=()=>act('update','aff',id,{pago:!d.pago});r.append(b,ic('✎',()=>editAff(id,d),'','Editar'),xbtn('aff',id));ca.append(r)}
-  c.append(h);if(d.descricao)c.append(mk('p','ad',d.descricao));c.append(afTags(d,et));if(et==='revisao')c.append(afRev(d));c.append(ca);const eb=afBtns(id,d,adm,et);if(eb)c.append(eb);return c};
+  c.append(h);if(d.descricao)c.append(mk('p','ad',d.descricao));c.append(afTags(d,et));if(et==='revisao')c.append(afRev(d));c.append(ca);const eb=afBtns(id,d,adm,et);if(eb)c.append(eb);c.append(afFiles(id,d,adm));return c};
  if(!adm)return box.replaceChildren(...a.map(card));
  const g={};a.forEach(x=>{(g[x.d.afEmail]=g[x.d.afEmail]||[]).push(x)});
  box.replaceChildren(...Object.keys(g).sort((x,y)=>(g[x][0].d.afNome||'').localeCompare(g[y][0].d.afNome||'')).flatMap(k=>{
